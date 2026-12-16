@@ -1,0 +1,3420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Owl's Orchard — Playful Early Learning</title>
+  <!-- Tailwind CSS for responsive layout & utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Nunito (rounded, friendly typography ideal for early readers) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-cream: #FFFDF7;
+      --card-surface: #FFFFFF;
+      --ink-dark: #2B2D42;
+      --sky-blue: #38BDF8;
+      --sun-yellow: #FBBF24;
+      --coral-pink: #FB7185;
+      --mint-green: #34D399;
+      --grape-purple: #A78BFA;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(251, 191, 36, 0.14) 0%, transparent 28%),
+        radial-gradient(circle at 88% 15%, rgba(56, 189, 248, 0.14) 0%, transparent 30%),
+        radial-gradient(circle at 82% 85%, rgba(52, 211, 153, 0.14) 0%, transparent 28%),
+        radial-gradient(circle at 16% 82%, rgba(251, 113, 133, 0.12) 0%, transparent 26%);
+      color: var(--ink-dark);
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+
+    /* Tactile 3D-style chunky buttons for small fingers */
+    .btn-chunky {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+    .btn-chunky:active {
+      transform: translateY(4px) scale(0.97);
+    }
+
+    /* Prevent browser pull-to-refresh or scrolling while drawing on canvas */
+    #traceCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Mascot idle and celebration animations */
+    @keyframes owlFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(1.5deg); }
+    }
+    @keyframes owlCelebrate {
+      0% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.16) rotate(-8deg) translateY(-10px); }
+      50% { transform: scale(1.18) rotate(8deg) translateY(-14px); }
+      75% { transform: scale(1.12) rotate(-5deg) translateY(-6px); }
+      100% { transform: scale(1) rotate(0deg) translateY(0); }
+    }
+    .owl-idle {
+      animation: owlFloat 3.4s ease-in-out infinite;
+    }
+    .owl-celebrate {
+      animation: owlCelebrate 0.85s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Microphone listening ripple */
+    @keyframes micPulse {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.45); opacity: 0; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .mic-ring {
+      animation: micPulse 1.5s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+    }
+
+    /* Pop-in animation for counting stars/apples */
+    @keyframes popBounce {
+      0% { transform: scale(0.6); }
+      60% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+    .pop-bounce {
+      animation: popBounce 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Mouth & Tongue Coach Smooth SVG Transitions */
+    .mouth-part {
+      transition: all 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: center;
+    }
+    @keyframes airWave {
+      0% { opacity: 0.9; transform: translateX(0) scale(0.9); }
+      100% { opacity: 0; transform: translateX(18px) scale(1.25); }
+    }
+    .air-puff {
+      animation: airWave 1.1s ease-out infinite;
+    }
+
+    /* Confetti canvas overlay */
+    #confettiCanvas {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+    }
+
+    /* Dedicated Print Styles for One-Click Printable Practice Sheet */
+    @media print {
+      body > *:not(#printablePracticeSheet) {
+        display: none !important;
+      }
+      #printablePracticeSheet {
+        display: block !important;
+        position: static !important;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between p-3 sm:p-5 md:p-6">
+  <!-- Full-screen Confetti Overlay -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- TOP HEADER: Logo, Stars Counter, & Parent Gate Trigger -->
+  <header class="w-full max-w-5xl mx-auto flex items-center justify-between gap-2 mb-3">
+    <!-- Brand Emblem (Iconic & Playful) -->
+    <div class="flex items-center gap-2 bg-white/90 backdrop-blur px-3.5 py-2 rounded-3xl shadow-sm border-2 border-amber-200">
+      <span class="text-2xl sm:text-3xl" role="img" aria-label="Owl">🦉</span>
+      <span class="font-black text-lg sm:text-xl tracking-tight text-slate-800">Owl's <span class="text-amber-500">Orchard</span></span>
+      <span class="text-2xl sm:text-3xl" role="img" aria-label="Orchard Tree">🌳</span>
+    </div>
+
+    <!-- Star Rewards Counter + Parent Gate Button -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Total Stars Earned -->
+      <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 px-3.5 py-2 rounded-3xl shadow-sm" title="Stars Earned">
+        <span class="text-xl sm:text-2xl">⭐</span>
+        <span id="starCountDisplay" class="font-black text-lg sm:text-xl text-amber-800">0</span>
+      </div>
+
+      <!-- Child-Proof Parent Gate Button -->
+      <button
+        id="openParentGateBtn"
+        type="button"
+        aria-label="Parents Settings and Progress"
+        class="btn-chunky flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 border-2 border-slate-300 px-3.5 py-2 rounded-3xl font-extrabold text-sm sm:text-base shadow-sm"
+      >
+        <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        <span class="hidden sm:inline">Parents</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN LEARNING STAGE -->
+  <main class="w-full max-w-5xl mx-auto flex-1 flex flex-col justify-center gap-4">
+    <!-- MODE SWITCHER TABS (Large, Color-Coded, Icon-Led) -->
+    <nav aria-label="Learning Activities" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5 max-w-3xl mx-auto w-full">
+      <!-- Mode 1: ABC Letters -->
+      <button
+        id="tab-letters"
+        data-mode="letters"
+        type="button"
+        class="mode-tab btn-chunky flex flex-row items-center justify-center gap-2 py-3 px-3 rounded-3xl font-black text-base sm:text-lg border-b-4 transition-all bg-sky-400 text-white border-sky-600 shadow-md"
+      >
+        <span class="text-2xl sm:text-3xl">🔤</span>
+        <span>ABC</span>
+      </button>
+
+      <!-- Mode 2: 123 Numbers -->
+      <button
+        id="tab-numbers"
+        data-mode="numbers"
+        type="button"
+        class="mode-tab btn-chunky flex flex-row items-center justify-center gap-2 py-3 px-3 rounded-3xl font-black text-base sm:text-lg border-b-4 transition-all bg-white text-slate-700 border-slate-300 shadow-sm"
+      >
+        <span class="text-2xl sm:text-3xl">🔢</span>
+        <span>123</span>
+      </button>
+
+      <!-- Mode 3: Say It Aloud (Phoneme & Mouth Coach) -->
+      <button
+        id="tab-speech"
+        data-mode="speech"
+        type="button"
+        class="mode-tab btn-chunky flex flex-row items-center justify-center gap-2 py-3 px-3 rounded-3xl font-black text-base sm:text-lg border-b-4 transition-all bg-white text-slate-700 border-slate-300 shadow-sm"
+      >
+        <span class="text-2xl sm:text-3xl">🎤</span>
+        <span>Say It!</span>
+      </button>
+
+      <!-- Mode 4: Story Time (Call-and-Response Interactive Stories) -->
+      <button
+        id="tab-stories"
+        data-mode="stories"
+        type="button"
+        class="mode-tab btn-chunky flex flex-row items-center justify-center gap-2 py-3 px-3 rounded-3xl font-black text-base sm:text-lg border-b-4 transition-all bg-white text-slate-700 border-slate-300 shadow-sm"
+      >
+        <span class="text-2xl sm:text-3xl">📖</span>
+        <span>Story Time</span>
+      </button>
+    </nav>
+
+    <!-- INTERACTIVE ACTIVITY CARD -->
+    <section class="bg-white rounded-[2rem] border-4 border-amber-200/90 shadow-xl p-4 sm:p-6 md:p-7 flex flex-col lg:flex-row items-center gap-5 sm:gap-7">
+      
+      <!-- LEFT COLUMN: Friendly Owl Mascot + Visual Prompt Card + Audio Replay -->
+      <div class="w-full lg:w-5/12 flex flex-col items-center text-center gap-3">
+        <!-- Animated Ollie the Owl SVG Mascot -->
+        <div class="relative flex items-center justify-center">
+          <button
+            id="mascotReplayBtn"
+            type="button"
+            title="Tap Ollie to hear the prompt again!"
+            class="group relative focus:outline-none"
+          >
+            <svg id="ollieMascot" class="w-28 h-28 sm:w-36 sm:h-36 owl-idle drop-shadow-md" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Owl Body -->
+              <ellipse cx="100" cy="116" rx="64" ry="68" fill="#8B5CF6" />
+              <ellipse cx="100" cy="126" rx="46" ry="50" fill="#EDE9FE" />
+              <!-- Belly Feather Chevrons -->
+              <path d="M82 114 Q90 122 98 114" stroke="#A78BFA" stroke-width="4" stroke-linecap="round" fill="none"/>
+              <path d="M102 114 Q110 122 118 114" stroke="#A78BFA" stroke-width="4" stroke-linecap="round" fill="none"/>
+              <path d="M92 132 Q100 140 108 132" stroke="#A78BFA" stroke-width="4" stroke-linecap="round" fill="none"/>
+              <!-- Owl Ears / Tufts -->
+              <path d="M46 66 L36 36 L68 54 Z" fill="#7C3AED" />
+              <path d="M154 66 L164 36 L132 54 Z" fill="#7C3AED" />
+              <!-- Wings -->
+              <path d="M36 105 C18 118, 22 152, 44 156 C40 138, 42 120, 48 108 Z" fill="#7C3AED" />
+              <path d="M164 105 C182 118, 178 152, 156 156 C160 138, 158 120, 152 108 Z" fill="#7C3AED" />
+              <!-- Big Expressive Eyes -->
+              <circle cx="76" cy="84" r="24" fill="#FFFFFF" stroke="#6D28D9" stroke-width="4"/>
+              <circle cx="124" cy="84" r="24" fill="#FFFFFF" stroke="#6D28D9" stroke-width="4"/>
+              <circle id="owlPupilLeft" cx="78" cy="84" r="11" fill="#1E293B"/>
+              <circle id="owlPupilRight" cx="122" cy="84" r="11" fill="#1E293B"/>
+              <circle cx="82" cy="80" r="4" fill="#FFFFFF"/>
+              <circle cx="126" cy="80" r="4" fill="#FFFFFF"/>
+              <!-- Cute Orange Beak -->
+              <path d="M90 98 L110 98 L100 114 Z" fill="#F59E0B" stroke="#D97706" stroke-width="2" stroke-linejoin="round"/>
+              <!-- Rosy Cheeks -->
+              <ellipse cx="56" cy="102" rx="8" ry="5" fill="#FDA4AF" opacity="0.75"/>
+              <ellipse cx="144" cy="102" rx="8" ry="5" fill="#FDA4AF" opacity="0.75"/>
+              <!-- Little Feet -->
+              <path d="M74 180 L70 190 M80 180 L80 191 M86 180 L90 190" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+              <path d="M114 180 L110 190 M120 180 L120 191 M126 180 L130 190" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <!-- Speaker Badge -->
+            <span class="absolute -bottom-1 -right-1 bg-amber-400 text-slate-900 border-2 border-white rounded-full p-2 shadow-md group-hover:scale-110 transition-transform">
+              🔊
+            </span>
+          </button>
+        </div>
+
+        <!-- Speech Bubble Guidance -->
+        <div class="w-full bg-sky-50 border-2 border-sky-200 rounded-3xl px-4 py-3 relative">
+          <p id="mascotPromptText" class="font-extrabold text-base sm:text-lg text-slate-800 leading-snug">
+            Trace the letter A!
+          </p>
+        </div>
+
+        <!-- Picture / Phonics / Counting Visual Card -->
+        <div id="visualCueCard" class="w-full bg-amber-50/90 border-2 border-amber-200 rounded-3xl p-4 flex flex-col items-center justify-center gap-2 min-h-[135px]">
+          <div id="visualCueIcon" class="text-5xl sm:text-6xl transition-transform">🍎</div>
+          <div id="visualCueLabel" class="font-black text-xl sm:text-2xl text-amber-900 tracking-wide">
+            A — Apple
+          </div>
+          <!-- Interactive Counting Objects Container (Used in 123 Mode) -->
+          <div id="countingObjectsRow" class="hidden flex-wrap items-center justify-center gap-2.5 pt-1"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Interactive Workspace (Tracing Canvas OR Speech Mic Stage) -->
+      <div class="w-full lg:w-7/12 flex flex-col items-center gap-3.5">
+        
+        <!-- WORKSPACE A: TRACING CANVAS (Shown in ABC & 123 Modes) -->
+        <div id="tracingWorkspace" class="w-full flex flex-col items-center gap-3">
+          <!-- Progress Bar for Checkpoints -->
+          <div class="w-full max-w-md flex items-center gap-3">
+            <div class="flex-1 h-4 bg-slate-100 rounded-full overflow-hidden border-2 border-slate-200">
+              <div id="traceProgressBar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 w-0 transition-all duration-200 rounded-full"></div>
+            </div>
+            <span id="tracePercentBadge" class="font-black text-sm text-slate-500 min-w-[3rem] text-right">0%</span>
+          </div>
+
+          <!-- Responsive Square Canvas Wrapper -->
+          <div id="canvasWrapper" class="relative w-full max-w-[360px] aspect-square bg-[#FFFDF9] rounded-[2rem] border-4 border-dashed border-sky-300 shadow-inner overflow-hidden flex items-center justify-center">
+            <canvas id="traceCanvas" class="w-full h-full block"></canvas>
+
+            <!-- Celebration Overlay Stamp on Canvas Complete -->
+            <div id="canvasSuccessOverlay" class="hidden absolute inset-0 bg-emerald-400/20 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 pointer-events-none">
+              <span class="text-7xl pop-bounce">🌟</span>
+              <span class="bg-white/95 text-emerald-700 font-black text-2xl px-5 py-1.5 rounded-full shadow-md border-2 border-emerald-300">
+                Awesome!
+              </span>
+            </div>
+          </div>
+
+          <!-- Canvas Action Buttons: Clear & Next -->
+          <div class="flex items-center justify-center gap-3 w-full max-w-md pt-1">
+            <button
+              id="clearCanvasBtn"
+              type="button"
+              class="btn-chunky flex items-center justify-center gap-2 bg-rose-100 hover:bg-rose-200 text-rose-700 border-b-4 border-rose-300 font-black text-base sm:text-lg px-5 py-3 rounded-2xl shadow-sm"
+            >
+              <span>🔄</span>
+              <span>Try Again</span>
+            </button>
+
+            <button
+              id="hearSoundBtn"
+              type="button"
+              class="btn-chunky flex items-center justify-center gap-2 bg-amber-300 hover:bg-amber-400 text-amber-950 border-b-4 border-amber-500 font-black text-base sm:text-lg px-5 py-3 rounded-2xl shadow-sm"
+            >
+              <span>🔊</span>
+              <span>Hear It</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- WORKSPACE B: SAY IT ALOUD / PHONEME & MOUTH ARTICULATION COACH -->
+        <div id="speechWorkspace" class="hidden w-full flex flex-col items-center justify-center text-center bg-purple-50/80 border-4 border-purple-200 rounded-[2rem] p-4 sm:p-6 gap-4">
+          <!-- Sub-filter Switcher so Letters and Numbers stay neatly separated -->
+          <div class="inline-flex items-center gap-1.5 bg-white/90 p-1 rounded-2xl border-2 border-purple-200 shadow-sm">
+            <button
+              id="speechFilterLettersBtn"
+              type="button"
+              class="btn-chunky px-3.5 py-1.5 rounded-xl font-black text-xs sm:text-sm bg-purple-500 text-white shadow-sm"
+            >
+              🔤 Letters (A–Z)
+            </button>
+            <button
+              id="speechFilterNumbersBtn"
+              type="button"
+              class="btn-chunky px-3.5 py-1.5 rounded-xl font-black text-xs sm:text-sm text-slate-600 hover:text-purple-700"
+            >
+              🔢 Numbers (1–30)
+            </button>
+          </div>
+
+          <!-- Top Row: Target Character + Phoneme Chip + Animated Mouth & Tongue Coach -->
+          <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-center">
+            <!-- Target Sound Card -->
+            <div class="bg-white rounded-3xl border-3 border-purple-200 p-4 shadow-sm flex flex-col items-center justify-center gap-1.5">
+              <div class="flex items-center gap-3">
+                <div id="speechTargetGlyph" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-purple-100 border-2 border-purple-300 flex items-center justify-center font-black text-3xl sm:text-4xl text-purple-700">
+                  A
+                </div>
+                <div class="text-left">
+                  <span id="speechPhonemeBadge" class="inline-block bg-amber-100 text-amber-900 border border-amber-300 font-black text-xs px-2.5 py-0.5 rounded-full">
+                    /æ/ • "Ah"
+                  </span>
+                  <div id="speechTargetWord" class="font-black text-xl sm:text-2xl text-slate-800 mt-0.5">"Apple"</div>
+                  <div id="speechMasteryPill" class="text-xs font-extrabold text-slate-500">Ready to practice</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Animated Mouth & Tongue Articulation SVG Coach -->
+            <div class="bg-white rounded-3xl border-3 border-sky-200 p-3 shadow-sm flex flex-col items-center justify-center gap-1.5">
+              <div class="flex items-center justify-between w-full px-1">
+                <span class="text-xs font-black uppercase tracking-wider text-sky-600">👄 Mouth Coach</span>
+                <button
+                  id="showHowMouthBtn"
+                  type="button"
+                  class="btn-chunky bg-sky-100 hover:bg-sky-200 text-sky-800 font-black text-xs px-2.5 py-1 rounded-xl border border-sky-300"
+                >
+                  ✨ Show How
+                </button>
+              </div>
+
+              <!-- Animated Mouth & Tongue SVG -->
+              <svg id="mouthCoachSvg" class="w-36 h-24 sm:w-40 sm:h-28" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Soft Face Backdrop -->
+                <rect x="10" y="6" width="160" height="108" rx="34" fill="#FFF1F2" stroke="#FECDD3" stroke-width="3"/>
+                <!-- Rosy Cheeks -->
+                <ellipse cx="32" cy="64" rx="11" ry="7" fill="#FDA4AF" opacity="0.55"/>
+                <ellipse cx="148" cy="64" rx="11" ry="7" fill="#FDA4AF" opacity="0.55"/>
+
+                <!-- Inner Oral Cavity -->
+                <ellipse id="mouthCavity" class="mouth-part" cx="90" cy="62" rx="44" ry="24" fill="#881337"/>
+
+                <!-- Top Teeth Row -->
+                <path id="mouthTopTeeth" class="mouth-part" d="M56 44 Q90 48 124 44 L120 54 Q90 57 60 54 Z" fill="#FFFFFF"/>
+
+                <!-- Bottom Teeth Row -->
+                <path id="mouthBottomTeeth" class="mouth-part" d="M62 74 Q90 71 118 74 L121 81 Q90 79 59 81 Z" fill="#FFFFFF"/>
+
+                <!-- Expressive Tongue -->
+                <path id="mouthTongue" class="mouth-part" d="M64 76 Q90 62 116 76 Q106 86 90 86 Q74 86 64 76 Z" fill="#FB7185"/>
+
+                <!-- Upper & Lower Lips Outline -->
+                <path id="mouthUpperLip" class="mouth-part" d="M42 60 Q68 38 90 43 Q112 38 138 60 Q112 49 90 49 Q68 49 42 60 Z" fill="#F43F5E"/>
+                <path id="mouthLowerLip" class="mouth-part" d="M42 60 Q68 88 90 88 Q112 88 138 60 Q112 76 90 76 Q68 76 42 60 Z" fill="#E11D48"/>
+
+                <!-- Airflow / Sound Puff Indicator -->
+                <g id="mouthAirflowGroup" class="hidden">
+                  <path class="air-puff" d="M144 54 Q156 50 162 56" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"/>
+                  <path class="air-puff" d="M146 66 Q158 66 165 72" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"/>
+                </g>
+              </svg>
+
+              <p id="mouthTipLabel" class="text-xs font-extrabold text-slate-700 leading-tight px-1">
+                Open your mouth wide and say "Ah"!
+              </p>
+            </div>
+          </div>
+
+          <!-- Live Phoneme Clarity Meter -->
+          <div class="w-full max-w-md bg-white rounded-2xl border-2 border-purple-200 px-4 py-2.5 shadow-sm">
+            <div class="flex items-center justify-between text-xs font-black mb-1">
+              <span class="text-purple-700">🎯 Sound Clarity</span>
+              <span id="phonemeClarityStatus" class="text-slate-500">Tap mic to test sound</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div id="phonemeClarityBar" class="h-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 w-0 transition-all duration-300 rounded-full"></div>
+            </div>
+            <div id="speechHeardFeedback" class="text-xs sm:text-sm font-extrabold text-slate-600 mt-1.5 min-h-[1.25rem]">
+              Tap the red microphone and say the sound or word!
+            </div>
+          </div>
+
+          <!-- Animated Microphone Button + Helpers -->
+          <div class="flex flex-wrap items-center justify-center gap-4">
+            <button
+              id="speechHearPromptBtn"
+              type="button"
+              class="btn-chunky bg-white hover:bg-purple-100 text-purple-700 border-b-4 border-purple-300 font-black text-sm sm:text-base px-4 py-3 rounded-2xl shadow-sm"
+            >
+              🔊 Listen
+            </button>
+
+            <div class="relative flex items-center justify-center">
+              <div id="micPulseRing" class="hidden absolute w-24 h-24 rounded-full bg-rose-400 mic-ring"></div>
+              <button
+                id="startMicBtn"
+                type="button"
+                class="btn-chunky relative z-10 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-rose-400 to-rose-500 text-white border-b-4 border-rose-700 shadow-lg flex flex-col items-center justify-center gap-0.5"
+              >
+                <span class="text-3xl sm:text-4xl">🎙️</span>
+                <span id="micBtnLabel" class="font-black text-[11px] uppercase tracking-wider">Speak</span>
+              </button>
+            </div>
+
+            <button
+              id="speechCheerFallbackBtn"
+              type="button"
+              class="btn-chunky bg-emerald-400 hover:bg-emerald-500 text-white border-b-4 border-emerald-600 font-black text-sm sm:text-base px-4 py-3 rounded-2xl shadow-sm"
+            >
+              ⭐ I Said It!
+            </button>
+          </div>
+        </div>
+
+        <!-- WORKSPACE C: CALL-AND-RESPONSE INTERACTIVE STORYTELLING ('Story Time') -->
+        <div id="storyWorkspace" class="hidden w-full flex flex-col items-center justify-between text-center bg-amber-50/80 border-4 border-amber-200 rounded-[2rem] p-5 sm:p-6 gap-4 min-h-[340px]">
+          <!-- Story Header & Scene Dots -->
+          <div class="w-full flex items-center justify-between gap-2">
+            <span id="storyTitleBadge" class="bg-amber-200/80 text-amber-950 font-black text-xs sm:text-sm px-3.5 py-1.5 rounded-full">
+              🐻 Barnaby Bear's Picnic
+            </span>
+            <div id="storySceneDots" class="flex items-center gap-1.5"></div>
+          </div>
+
+          <!-- Illustrated Story Scene Card -->
+          <div class="w-full bg-white rounded-3xl border-3 border-amber-200 p-4 sm:p-5 shadow-sm flex flex-col items-center gap-2.5">
+            <div id="storySceneIllustration" class="text-5xl sm:text-6xl tracking-widest py-1">
+              🐻🧺🍎🍎🍎
+            </div>
+            <p id="storyNarrativeText" class="font-extrabold text-base sm:text-lg text-slate-800 leading-relaxed max-w-md">
+              Barnaby Bear opens his picnic basket and finds three crunchy red...
+            </p>
+            <div class="inline-flex items-center gap-2 bg-purple-100 border-2 border-purple-300 px-4 py-1.5 rounded-2xl">
+              <span class="text-xs font-black uppercase text-purple-600">Say the missing word:</span>
+              <span id="storyTargetBlank" class="font-black text-lg sm:text-xl text-purple-900">"APPLES"</span>
+            </div>
+            <div id="storyFeedbackText" class="text-xs sm:text-sm font-extrabold text-slate-500 min-h-[1.25rem]">
+              Listen to Ollie, then say the missing word aloud!
+            </div>
+          </div>
+
+          <!-- Story Call-and-Response Controls -->
+          <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <button
+              id="storyReadAloudBtn"
+              type="button"
+              class="btn-chunky bg-sky-100 hover:bg-sky-200 text-sky-800 border-b-4 border-sky-300 font-black text-sm sm:text-base px-4 py-3 rounded-2xl shadow-sm"
+            >
+              🔊 Read Scene
+            </button>
+
+            <div class="relative flex items-center justify-center">
+              <div id="storyMicPulseRing" class="hidden absolute w-24 h-24 rounded-full bg-rose-400 mic-ring"></div>
+              <button
+                id="storySpeakBtn"
+                type="button"
+                class="btn-chunky relative z-10 w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-gradient-to-b from-rose-400 to-rose-500 text-white border-b-4 border-rose-700 shadow-lg flex flex-col items-center justify-center gap-0.5"
+              >
+                <span class="text-3xl">🎙️</span>
+                <span id="storyMicLabel" class="font-black text-[11px] uppercase tracking-wider">Answer</span>
+              </button>
+            </div>
+
+            <button
+              id="storyFallbackBtn"
+              type="button"
+              class="btn-chunky bg-emerald-400 hover:bg-emerald-500 text-white border-b-4 border-emerald-600 font-black text-sm sm:text-base px-4 py-3 rounded-2xl shadow-sm"
+            >
+              ⭐ Say &amp; Continue
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- BOTTOM ITEM SELECTOR CAROUSEL + NEXT ARROW -->
+    <footer class="w-full max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-4 pt-1">
+      <button
+        id="prevItemBtn"
+        type="button"
+        aria-label="Previous Item"
+        class="btn-chunky w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white border-b-4 border-slate-300 shadow-md flex items-center justify-center text-2xl font-black text-slate-700 shrink-0"
+      >
+        ◀
+      </button>
+
+      <!-- Quick-Jump Pill Selector (A B C D E or 1 2 3 4 5) -->
+      <div id="itemPillContainer" class="flex items-center justify-start sm:justify-center gap-2 sm:gap-2.5 overflow-x-auto max-w-full py-2 px-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <button
+        id="nextItemBtn"
+        type="button"
+        aria-label="Next Item"
+        class="btn-chunky w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-400 border-b-4 border-emerald-600 shadow-md flex items-center justify-center text-2xl font-black text-white shrink-0"
+      >
+        ▶
+      </button>
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: CHILD-PROOF PARENT GATE (Math Verification)                  -->
+  <!-- ===================================================================== -->
+  <div id="parentGateModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-slate-200 max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="w-14 h-14 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-3xl mx-auto">
+        🔒
+      </div>
+      <div>
+        <h2 class="font-black text-xl text-slate-800">Grown-Ups Only</h2>
+        <p class="text-xs font-bold text-slate-500 mt-1">Solve this quick math check to open Parent Insights</p>
+      </div>
+      <div id="gateMathQuestion" class="font-black text-2xl text-sky-700 bg-sky-50 py-2.5 rounded-2xl border-2 border-sky-200">
+        6 + 5 = ?
+      </div>
+      <input
+        id="gateMathInput"
+        type="number"
+        inputmode="numeric"
+        placeholder="Enter answer"
+        class="w-full text-center font-black text-xl py-2.5 px-4 rounded-2xl border-2 border-slate-300 focus:border-sky-400 focus:outline-none"
+      />
+      <p id="gateErrorText" class="hidden text-xs font-extrabold text-rose-600">
+        Oops, try that sum again!
+      </p>
+      <div class="flex items-center gap-2.5 pt-1">
+        <button
+          id="closeGateBtn"
+          type="button"
+          class="flex-1 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold text-sm"
+        >
+          Cancel
+        </button>
+        <button
+          id="verifyGateBtn"
+          type="button"
+          class="flex-1 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-sm shadow-sm"
+        >
+          Unlock
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: ADVANCED, ACTIONABLE PARENT INSIGHTS DASHBOARD               -->
+  <!-- ===================================================================== -->
+  <div id="parentDashboardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl border-4 border-sky-200 max-w-2xl w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4 max-h-[92dvh] overflow-y-auto">
+      <!-- Top Header -->
+      <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl sm:text-3xl">📊</span>
+          <div>
+            <h2 class="font-black text-xl sm:text-2xl text-slate-800 leading-none">Parent Insights</h2>
+            <p class="text-xs font-bold text-slate-500 mt-0.5">Real-time speech clarity, tracing accuracy &amp; offline practice</p>
+          </div>
+        </div>
+        <button id="closeDashboardBtn" type="button" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-600">✕</button>
+      </div>
+
+      <!-- At-a-Glance Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+          <div class="text-2xl font-black text-amber-600" id="dashTotalStars">0</div>
+          <div class="text-[11px] font-extrabold text-amber-900 uppercase">Stars Earned</div>
+        </div>
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+          <div class="text-2xl font-black text-sky-600" id="dashLettersCount">0 / 26</div>
+          <div class="text-[11px] font-extrabold text-sky-900 uppercase">Letters</div>
+        </div>
+        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+          <div class="text-2xl font-black text-emerald-600" id="dashNumbersCount">0 / 30</div>
+          <div class="text-[11px] font-extrabold text-emerald-900 uppercase">Numbers</div>
+        </div>
+        <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3">
+          <div class="text-2xl font-black text-purple-600" id="dashSpeechClarityPct">—</div>
+          <div class="text-[11px] font-extrabold text-purple-900 uppercase">Speech Clarity</div>
+        </div>
+      </div>
+
+      <!-- Dashboard Navigation Sub-Tabs -->
+      <div class="grid grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+        <button type="button" data-dashtab="overview" class="dash-subtab py-2 px-2 rounded-xl font-black text-xs sm:text-sm bg-white text-sky-700 shadow-sm">
+          🎯 Focus Next
+        </button>
+        <button type="button" data-dashtab="phonemes" class="dash-subtab py-2 px-2 rounded-xl font-black text-xs sm:text-sm text-slate-600 hover:text-slate-900">
+          🗣️ Speech Log
+        </button>
+        <button type="button" data-dashtab="motor" class="dash-subtab py-2 px-2 rounded-xl font-black text-xs sm:text-sm text-slate-600 hover:text-slate-900">
+          ✍️ Tracing
+        </button>
+        <button type="button" data-dashtab="settings" class="dash-subtab py-2 px-2 rounded-xl font-black text-xs sm:text-sm text-slate-600 hover:text-slate-900">
+          ⚙️ Settings
+        </button>
+      </div>
+
+      <!-- TAB 1: OVERVIEW & SMART 'FOCUS NEXT' RECOMMENDATIONS -->
+      <div id="dashPanel-overview" class="dash-panel space-y-4">
+        <div class="bg-sky-50/80 border-2 border-sky-200 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-sm sm:text-base text-sky-950">💡 Recommended Focus Next</h3>
+            <button
+              id="printFocusSheetBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs shadow-sm"
+            >
+              🖨️ Print Practice Sheet
+            </button>
+          </div>
+          <div id="focusNextList" class="space-y-2.5">
+            <!-- Populated dynamically with top 3 focus items & plain-English parent tips -->
+          </div>
+        </div>
+
+        <!-- Quick Milestone Summary -->
+        <div class="bg-amber-50/70 border-2 border-amber-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <div class="font-black text-sm text-amber-950">📖 Interactive Story Milestones</div>
+            <div id="dashStorySummary" class="text-xs font-bold text-amber-800 mt-0.5">0 of 4 stories completed</div>
+          </div>
+          <span class="text-2xl">🏆</span>
+        </div>
+      </div>
+
+      <!-- TAB 2: SPEECH & PHONEME PROGRESS LOG -->
+      <div id="dashPanel-phonemes" class="dash-panel hidden space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs font-extrabold">
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">● Mastered</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">● Emerging</span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">● Not Tried</span>
+          </div>
+          <button
+            id="copySpeechReportBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-800 font-extrabold text-xs border border-purple-300"
+          >
+            📋 Copy Therapist / Parent Report
+          </button>
+        </div>
+        <p id="copyReportConfirm" class="hidden text-xs font-extrabold text-emerald-600">
+          ✓ Speech &amp; phonics progress report copied to clipboard!
+        </p>
+
+        <h4 class="font-extrabold text-xs uppercase tracking-wider text-slate-500">Alphabet Phonemes (A–Z)</h4>
+        <div id="dashPhonemeLetterGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+
+        <h4 class="font-extrabold text-xs uppercase tracking-wider text-slate-500 pt-2">Number Words (1–30)</h4>
+        <div id="dashPhonemeNumberGrid" class="grid grid-cols-5 sm:grid-cols-6 gap-1.5"></div>
+      </div>
+
+      <!-- TAB 3: MOTOR & STROKE ACCURACY INSIGHTS -->
+      <div id="dashPanel-motor" class="dash-panel hidden space-y-3">
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <div class="font-black text-sm text-slate-800">✍️ Fine-Motor Tracing Smoothness</div>
+            <p class="text-xs font-bold text-slate-500">Tracks early finger lifts or multi-stroke hesitations</p>
+          </div>
+          <div id="dashMotorSmoothnessBadge" class="font-black text-lg text-emerald-600">100%</div>
+        </div>
+
+        <h4 class="font-extrabold text-xs uppercase tracking-wider text-slate-500">Letter Tracing Mastery &amp; Stroke Slips</h4>
+        <div id="dashLetterBadges" class="grid grid-cols-5 sm:grid-cols-7 gap-2"></div>
+
+        <h4 class="font-extrabold text-xs uppercase tracking-wider text-slate-500 pt-1">Number Tracing Mastery (1–30)</h4>
+        <div id="dashNumberBadges" class="grid grid-cols-5 sm:grid-cols-6 gap-2"></div>
+      </div>
+
+      <!-- TAB 4: AUDIO SETTINGS, PRINTABLE SHEET & RESET -->
+      <div id="dashPanel-settings" class="dash-panel hidden space-y-3">
+        <div class="bg-slate-50 rounded-2xl p-4 space-y-3 border-2 border-slate-100">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-extrabold text-slate-700">🔊 Voice-Over Guidance</span>
+            <input id="toggleVoiceInput" type="checkbox" checked class="w-6 h-6 accent-sky-500 rounded" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-extrabold text-slate-700">🎵 Playful Sound Effects</span>
+            <input id="toggleSfxInput" type="checkbox" checked class="w-6 h-6 accent-sky-500 rounded" />
+          </label>
+
+          <!-- Female Voice Selector & Preview -->
+          <div class="pt-2 border-t border-slate-200 space-y-1.5">
+            <label for="voiceSelectDropdown" class="block font-extrabold text-xs uppercase tracking-wider text-slate-500">
+              🗣️ Ollie's Voice (Female Preferred)
+            </label>
+            <div class="flex items-center gap-2">
+              <select
+                id="voiceSelectDropdown"
+                class="flex-1 bg-white border-2 border-slate-200 focus:border-sky-400 focus:outline-none rounded-xl px-3 py-2 text-sm font-bold text-slate-700 truncate"
+              >
+                <option value="">Auto-Select Warm Female Voice</option>
+              </select>
+              <button
+                id="previewVoiceBtn"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 font-extrabold text-xs shrink-0"
+              >
+                ▶ Test
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-black text-sm text-sky-950">🖨️ Offline Tracing Worksheet</div>
+            <div class="text-xs font-bold text-sky-800">Custom dotted tracing guide for your child's Focus Next items</div>
+          </div>
+          <button
+            id="printSheetSettingsBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs shrink-0 shadow-sm"
+          >
+            Print Sheet
+          </button>
+        </div>
+
+        <div class="pt-1 flex items-center justify-between gap-3">
+          <button
+            id="resetProgressBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-sm"
+          >
+            Reset All Progress
+          </button>
+          <span id="resetConfirmBanner" class="hidden text-xs font-extrabold text-emerald-600">
+            ✓ Progress cleared!
+          </span>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex justify-end border-t-2 border-slate-100 pt-3">
+        <button
+          id="doneDashboardBtn"
+          type="button"
+          class="px-6 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-sm shadow-sm"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIDDEN PRINTABLE PRACTICE WORKSHEET (Rendered cleanly on window.print) -->
+  <section id="printablePracticeSheet" class="hidden max-w-3xl mx-auto p-6">
+    <div class="border-b-4 border-slate-800 pb-4 mb-6 flex items-center justify-between">
+      <div>
+        <h1 class="text-3xl font-black text-slate-900">🦉 Owl's Orchard Practice Sheet</h1>
+        <p class="text-sm font-bold text-slate-600 mt-1">Custom offline tracing &amp; sound practice based on your child's focus areas</p>
+      </div>
+      <div class="text-right text-xs font-bold text-slate-500">
+        Name: _______________________<br/>
+        Date: _______________________
+      </div>
+    </div>
+    <div id="printableCardsContainer" class="space-y-6"></div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC (Audio, Tracing Engine, Speech Recognition, State)  -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // WEB AUDIO API SOUND EFFECTS (Zero external audio URLs required)
+    // =========================================================================
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, duration = 0.16, type = 'sine', volume = 0.18, delay = 0) {
+      if (!appState.sfxEnabled) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playPopSound(step = 0) {
+      const scale = [392.0, 440.0, 493.88, 523.25, 587.33, 659.25];
+      playTone(scale[step % scale.length], 0.14, 'triangle', 0.16);
+    }
+
+    function playCheckpointChime(ratio) {
+      const freq = 440 + ratio * 320;
+      playTone(freq, 0.09, 'sine', 0.1);
+    }
+
+    function playStrokeCompleteChime(strokeNum) {
+      const base = 523.25 + (strokeNum - 1) * 65;
+      playTone(base, 0.14, 'triangle', 0.16, 0);
+      playTone(base * 1.25, 0.18, 'triangle', 0.16, 0.08);
+    }
+
+    function playCelebrationFanfare() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, idx) => {
+        playTone(n, 0.24, 'triangle', 0.2, idx * 0.11);
+      });
+    }
+
+    /**
+     * Digit stroke templates in local normalized coordinates [0..1, 0..1]
+     * Used to compose both single-digit (1-9) and side-by-side two-digit (10-30) paths.
+     */
+    const DIGIT_STROKES = {
+      '0': [
+        [[0.50, 0.00], [0.22, 0.14], [0.14, 0.50], [0.22, 0.86], [0.50, 1.00], [0.78, 0.86], [0.86, 0.50], [0.78, 0.14], [0.50, 0.00]]
+      ],
+      '1': [
+        [[0.26, 0.18], [0.52, 0.00], [0.52, 1.00]]
+      ],
+      '2': [
+        [[0.18, 0.22], [0.42, 0.00], [0.76, 0.12], [0.74, 0.44], [0.16, 1.00], [0.84, 1.00]]
+      ],
+      '3': [
+        [[0.20, 0.12], [0.52, 0.00], [0.78, 0.22], [0.46, 0.47]],
+        [[0.46, 0.47], [0.82, 0.68], [0.56, 1.00], [0.18, 0.88]]
+      ],
+      '4': [
+        [[0.64, 0.00], [0.16, 0.66], [0.86, 0.66]],
+        [[0.64, 0.00], [0.64, 1.00]]
+      ],
+      '5': [
+        [[0.80, 0.00], [0.24, 0.00], [0.22, 0.44], [0.56, 0.41], [0.82, 0.66], [0.56, 1.00], [0.18, 0.90]]
+      ],
+      '6': [
+        [[0.74, 0.12], [0.48, 0.00], [0.20, 0.34], [0.18, 0.78], [0.50, 1.00], [0.80, 0.78], [0.74, 0.50], [0.44, 0.44], [0.19, 0.62]]
+      ],
+      '7': [
+        [[0.18, 0.00], [0.82, 0.00], [0.38, 1.00]]
+      ],
+      '8': [
+        [[0.50, 0.48], [0.24, 0.34], [0.26, 0.10], [0.50, 0.00], [0.74, 0.10], [0.76, 0.34], [0.50, 0.48], [0.20, 0.66], [0.22, 0.90], [0.50, 1.00], [0.78, 0.90], [0.80, 0.66], [0.50, 0.48]]
+      ],
+      '9': [
+        [[0.80, 0.34], [0.52, 0.52], [0.22, 0.38], [0.24, 0.12], [0.52, 0.00], [0.80, 0.18], [0.80, 0.74], [0.54, 1.00], [0.24, 0.90]]
+      ]
+    };
+
+    function buildNumberStrokes(num) {
+      const str = String(num);
+      const yTop = 0.16;
+      const yHeight = 0.68;
+
+      if (str.length === 1) {
+        const xLeft = 0.26;
+        const xWidth = 0.48;
+        return DIGIT_STROKES[str].map((stroke) =>
+          stroke.map(([lx, ly]) => [
+            Number((xLeft + lx * xWidth).toFixed(3)),
+            Number((yTop + ly * yHeight).toFixed(3))
+          ])
+        );
+      }
+
+      // Two-digit side-by-side placement (10 through 30)
+      const leftDigit = str[0];
+      const rightDigit = str[1];
+      const strokes = [];
+
+      DIGIT_STROKES[leftDigit].forEach((stroke) => {
+        strokes.push(
+          stroke.map(([lx, ly]) => [
+            Number((0.08 + lx * 0.38).toFixed(3)),
+            Number((yTop + ly * yHeight).toFixed(3))
+          ])
+        );
+      });
+
+      DIGIT_STROKES[rightDigit].forEach((stroke) => {
+        strokes.push(
+          stroke.map(([lx, ly]) => [
+            Number((0.54 + lx * 0.38).toFixed(3)),
+            Number((yTop + ly * yHeight).toFixed(3))
+          ])
+        );
+      });
+
+      return strokes;
+    }
+
+    const NUMBER_ITEMS_META = [
+      { n: 1, word: 'One', plural: 'Star', emoji: '⭐', extraAccepted: ['won'] },
+      { n: 2, word: 'Two', plural: 'Apples', emoji: '🍎', extraAccepted: ['to', 'too'] },
+      { n: 3, word: 'Three', plural: 'Ducks', emoji: '🐤', extraAccepted: ['tree', 'free'] },
+      { n: 4, word: 'Four', plural: 'Hearts', emoji: '💖', extraAccepted: ['for', 'fore'] },
+      { n: 5, word: 'Five', plural: 'Rockets', emoji: '🚀', extraAccepted: ['hive'] },
+      { n: 6, word: 'Six', plural: 'Strawberries', emoji: '🍓', extraAccepted: [] },
+      { n: 7, word: 'Seven', plural: 'Balloons', emoji: '🎈', extraAccepted: [] },
+      { n: 8, word: 'Eight', plural: 'Fish', emoji: '🐠', extraAccepted: ['ate'] },
+      { n: 9, word: 'Nine', plural: 'Flowers', emoji: '🌼', extraAccepted: [] },
+      { n: 10, word: 'Ten', plural: 'Cookies', emoji: '🍪', extraAccepted: [] },
+      { n: 11, word: 'Eleven', plural: 'Bees', emoji: '🐝', extraAccepted: [] },
+      { n: 12, word: 'Twelve', plural: 'Cupcakes', emoji: '🧁', extraAccepted: [] },
+      { n: 13, word: 'Thirteen', plural: 'Butterflies', emoji: '🦋', extraAccepted: [] },
+      { n: 14, word: 'Fourteen', plural: 'Oranges', emoji: '🍊', extraAccepted: [] },
+      { n: 15, word: 'Fifteen', plural: 'Sunflowers', emoji: '🌻', extraAccepted: [] },
+      { n: 16, word: 'Sixteen', plural: 'Cherries', emoji: '🍒', extraAccepted: [] },
+      { n: 17, word: 'Seventeen', plural: 'Dolphins', emoji: '🐬', extraAccepted: [] },
+      { n: 18, word: 'Eighteen', plural: 'Ladybugs', emoji: '🐞', extraAccepted: [] },
+      { n: 19, word: 'Nineteen', plural: 'Watermelons', emoji: '🍉', extraAccepted: [] },
+      { n: 20, word: 'Twenty', plural: 'Rainbows', emoji: '🌈', extraAccepted: [] },
+      { n: 21, word: 'Twenty-One', plural: 'Frogs', emoji: '🐸', extraAccepted: ['twenty one'] },
+      { n: 22, word: 'Twenty-Two', plural: 'Puppies', emoji: '🐶', extraAccepted: ['twenty two'] },
+      { n: 23, word: 'Twenty-Three', plural: 'Kittens', emoji: '🐱', extraAccepted: ['twenty three'] },
+      { n: 24, word: 'Twenty-Four', plural: 'Bananas', emoji: '🍌', extraAccepted: ['twenty four'] },
+      { n: 25, word: 'Twenty-Five', plural: 'Turtles', emoji: '🐢', extraAccepted: ['twenty five'] },
+      { n: 26, word: 'Twenty-Six', plural: 'Acorns', emoji: '🌰', extraAccepted: ['twenty six'] },
+      { n: 27, word: 'Twenty-Seven', plural: 'Pears', emoji: '🍐', extraAccepted: ['twenty seven'] },
+      { n: 28, word: 'Twenty-Eight', plural: 'Carrots', emoji: '🥕', extraAccepted: ['twenty eight'] },
+      { n: 29, word: 'Twenty-Nine', plural: 'Kites', emoji: '🪁', extraAccepted: ['twenty nine'] },
+      { n: 30, word: 'Thirty', plural: 'Stars', emoji: '🌟', extraAccepted: [] }
+    ];
+
+    /**
+     * Articulation & Mouth Shape Categories for the Animated Mouth & Tongue Coach
+     */
+    const ARTICULATION_PROFILES = {
+      bilabial: {
+        label: 'Lips Pop Together',
+        tip: 'Press both lips gently together, then pop them open!',
+        cavityRx: 34, cavityRy: 12,
+        upperLipD: 'M44 60 Q70 55 90 56 Q110 55 136 60 Q110 59 90 59 Q70 59 44 60 Z',
+        lowerLipD: 'M44 60 Q70 66 90 66 Q110 66 136 60 Q110 62 90 62 Q70 62 44 60 Z',
+        tongueD: 'M66 72 Q90 68 114 72 Q105 78 90 78 Q75 78 66 72 Z',
+        topTeethY: -4,
+        airflow: true
+      },
+      tongueTip: {
+        label: 'Tongue Tip Behind Teeth',
+        tip: 'Lift the tip of your tongue right behind your top front teeth!',
+        cavityRx: 42, cavityRy: 22,
+        upperLipD: 'M42 60 Q68 38 90 43 Q112 38 138 60 Q112 49 90 49 Q68 49 42 60 Z',
+        lowerLipD: 'M42 60 Q68 86 90 86 Q112 86 138 60 Q112 75 90 75 Q68 75 42 60 Z',
+        tongueD: 'M66 76 Q90 48 114 76 Q104 82 90 60 Q76 82 66 76 Z',
+        topTeethY: 0,
+        airflow: false
+      },
+      roundGlide: {
+        label: 'Round Lips Forward',
+        tip: 'Make a small, soft circle with your lips!',
+        cavityRx: 22, cavityRy: 20,
+        upperLipD: 'M62 60 Q76 38 90 42 Q104 38 118 60 Q104 48 90 48 Q76 48 62 60 Z',
+        lowerLipD: 'M62 60 Q76 86 90 86 Q104 86 118 60 Q104 75 90 75 Q76 75 62 60 Z',
+        tongueD: 'M72 74 Q90 66 108 74 Q100 82 90 82 Q80 82 72 74 Z',
+        topTeethY: -2,
+        airflow: false
+      },
+      teethOnLip: {
+        label: 'Top Teeth on Lower Lip',
+        tip: 'Rest your top teeth gently on your bottom lip and blow soft air!',
+        cavityRx: 38, cavityRy: 14,
+        upperLipD: 'M44 58 Q70 42 90 45 Q110 42 136 58 Q110 50 90 50 Q70 50 44 58 Z',
+        lowerLipD: 'M44 60 Q70 72 90 72 Q110 72 136 60 Q110 61 90 61 Q70 61 44 60 Z',
+        tongueD: 'M66 72 Q90 68 114 72 Q104 78 90 78 Q76 78 66 72 Z',
+        topTeethY: 5,
+        airflow: true
+      },
+      airflowGroove: {
+        label: 'Gentle Air Stream',
+        tip: 'Keep teeth close together and blow a smooth stream of air!',
+        cavityRx: 44, cavityRy: 15,
+        upperLipD: 'M40 58 Q68 42 90 46 Q112 42 140 58 Q112 51 90 51 Q68 51 40 58 Z',
+        lowerLipD: 'M40 62 Q68 80 90 80 Q112 80 140 62 Q112 70 90 70 Q68 70 40 62 Z',
+        tongueD: 'M64 70 Q90 62 116 70 Q104 76 90 76 Q76 76 64 70 Z',
+        topTeethY: 2,
+        airflow: true
+      },
+      openVowel: {
+        label: 'Open Mouth & Clear Voice',
+        tip: 'Drop your jaw open nicely and let your voice ring out!',
+        cavityRx: 44, cavityRy: 26,
+        upperLipD: 'M42 60 Q68 36 90 42 Q112 36 138 60 Q112 48 90 48 Q68 48 42 60 Z',
+        lowerLipD: 'M42 60 Q68 92 90 92 Q112 92 138 60 Q112 79 90 79 Q68 79 42 60 Z',
+        tongueD: 'M64 80 Q90 70 116 80 Q106 89 90 89 Q74 89 64 80 Z',
+        topTeethY: 0,
+        airflow: false
+      }
+    };
+
+    const LETTER_PHONEME_META = {
+      A: { phoneme: '/æ/', soundHint: 'Ah', mouthType: 'openVowel' },
+      B: { phoneme: '/b/', soundHint: 'Buh', mouthType: 'bilabial' },
+      C: { phoneme: '/k/', soundHint: 'Kuh', mouthType: 'openVowel' },
+      D: { phoneme: '/d/', soundHint: 'Duh', mouthType: 'tongueTip' },
+      E: { phoneme: '/ɛ/', soundHint: 'Eh', mouthType: 'openVowel' },
+      F: { phoneme: '/f/', soundHint: 'Fff', mouthType: 'teethOnLip' },
+      G: { phoneme: '/g/', soundHint: 'Guh', mouthType: 'openVowel' },
+      H: { phoneme: '/h/', soundHint: 'Huh', mouthType: 'openVowel' },
+      I: { phoneme: '/ɪ/', soundHint: 'Ih', mouthType: 'openVowel' },
+      J: { phoneme: '/dʒ/', soundHint: 'Juh', mouthType: 'airflowGroove' },
+      K: { phoneme: '/k/', soundHint: 'Kuh', mouthType: 'openVowel' },
+      L: { phoneme: '/l/', soundHint: 'Lll', mouthType: 'tongueTip' },
+      M: { phoneme: '/m/', soundHint: 'Mmm', mouthType: 'bilabial' },
+      N: { phoneme: '/n/', soundHint: 'Nnn', mouthType: 'tongueTip' },
+      O: { phoneme: '/ɑ/', soundHint: 'Aw', mouthType: 'roundGlide' },
+      P: { phoneme: '/p/', soundHint: 'Puh', mouthType: 'bilabial' },
+      Q: { phoneme: '/kw/', soundHint: 'Kwuh', mouthType: 'roundGlide' },
+      R: { phoneme: '/r/', soundHint: 'Rrr', mouthType: 'roundGlide' },
+      S: { phoneme: '/s/', soundHint: 'Sss', mouthType: 'airflowGroove' },
+      T: { phoneme: '/t/', soundHint: 'Tuh', mouthType: 'tongueTip' },
+      U: { phoneme: '/ʌ/', soundHint: 'Uh', mouthType: 'openVowel' },
+      V: { phoneme: '/v/', soundHint: 'Vvv', mouthType: 'teethOnLip' },
+      W: { phoneme: '/w/', soundHint: 'Wuh', mouthType: 'roundGlide' },
+      X: { phoneme: '/ks/', soundHint: 'Ks', mouthType: 'airflowGroove' },
+      Y: { phoneme: '/j/', soundHint: 'Yuh', mouthType: 'openVowel' },
+      Z: { phoneme: '/z/', soundHint: 'Zzz', mouthType: 'airflowGroove' }
+    };
+
+    const NUMBER_MOUTH_MAP = {
+      1: 'roundGlide', 2: 'tongueTip', 3: 'airflowGroove', 4: 'teethOnLip', 5: 'teethOnLip',
+      6: 'airflowGroove', 7: 'airflowGroove', 8: 'openVowel', 9: 'tongueTip', 10: 'tongueTip'
+    };
+
+    /**
+     * Call-and-Response Interactive Stories (4 Stories × 4 Scenes)
+     */
+    const INTERACTIVE_STORIES = [
+      {
+        id: 'picnic',
+        title: "Barnaby Bear's Picnic",
+        badgeEmoji: '🐻',
+        scenes: [
+          {
+            illustration: '🐻🧺🍎🍎🍎',
+            narrative: 'Barnaby Bear spreads out his picnic blanket and pulls out three crunchy red...',
+            targetDisplay: 'APPLES',
+            spokenPrompt: 'Barnaby Bear spreads out his picnic blanket and pulls out three crunchy red... Say Apples!',
+            acceptedWords: ['apple', 'apples'],
+            successLine: 'Yum! Three crunchy red apples!'
+          },
+          {
+            illustration: '🐰🥕🥕',
+            narrative: 'His friend Bella Bunny hops over and shares two bright orange...',
+            targetDisplay: 'CARROTS',
+            spokenPrompt: 'His friend Bella Bunny hops over and shares two bright orange... Say Carrots!',
+            acceptedWords: ['carrot', 'carrots'],
+            successLine: 'Crunch, crunch! Sweet orange carrots!'
+          },
+          {
+            illustration: '🐝💛🍯',
+            narrative: 'A friendly little bee buzzes by with a golden jar of sweet...',
+            targetDisplay: 'HONEY',
+            spokenPrompt: 'A friendly little bee buzzes by with a golden jar of sweet... Say Honey!',
+            acceptedWords: ['honey', 'hunny'],
+            successLine: 'Bzzz! Delicious golden honey!'
+          },
+          {
+            illustration: '🐻🐰🐝🌈',
+            narrative: 'After eating together, the friends look up at the sky and see a colorful...',
+            targetDisplay: 'RAINBOW',
+            spokenPrompt: 'After eating together, the friends look up at the sky and see a colorful... Say Rainbow!',
+            acceptedWords: ['rainbow', 'rainbows'],
+            successLine: 'Hooray! What a magical picnic!'
+          }
+        ]
+      },
+      {
+        id: 'rocket',
+        title: "Ollie's Counting Rocket",
+        badgeEmoji: '🚀',
+        scenes: [
+          {
+            illustration: '🦉👩‍🚀🌕',
+            narrative: 'Captain Ollie puts on his shiny space helmet to fly all the way to the...',
+            targetDisplay: 'MOON',
+            spokenPrompt: 'Captain Ollie puts on his shiny space helmet to fly all the way to the... Say Moon!',
+            acceptedWords: ['moon'],
+            successLine: 'Zoom! Next stop, the glowing moon!'
+          },
+          {
+            illustration: '🚀3️⃣2️⃣1️⃣',
+            narrative: 'Help Ollie start the rocket boosters! Count backwards: Three, Two...',
+            targetDisplay: 'ONE',
+            spokenPrompt: 'Help Ollie start the rocket boosters! Three, Two... Say One!',
+            acceptedWords: ['one', '1', 'won'],
+            successLine: 'Blast off into outer space!'
+          },
+          {
+            illustration: '⭐⭐⭐⭐⭐',
+            narrative: 'Out the rocket window, Ollie counts twinkling yellow...',
+            targetDisplay: 'STARS',
+            spokenPrompt: 'Out the rocket window, Ollie counts twinkling yellow... Say Stars!',
+            acceptedWords: ['star', 'stars'],
+            successLine: 'Sparkle, sparkle! So many bright stars!'
+          },
+          {
+            illustration: '🌍🏡🦉',
+            narrative: 'After waving to the moon, Ollie flies safely back home to planet...',
+            targetDisplay: 'EARTH',
+            spokenPrompt: 'After waving to the moon, Ollie flies safely back home to planet... Say Earth!',
+            acceptedWords: ['earth'],
+            successLine: 'Mission complete! Welcome home!'
+          }
+        ]
+      },
+      {
+        id: 'forest',
+        title: "Lily's Forest Walk",
+        badgeEmoji: '🦊',
+        scenes: [
+          {
+            illustration: '🦊🌲☀️',
+            narrative: 'Lily the Fox wakes up on a sunny morning and steps outside into the green...',
+            targetDisplay: 'FOREST',
+            spokenPrompt: 'Lily the Fox wakes up on a sunny morning and steps outside into the green... Say Forest!',
+            acceptedWords: ['forest', 'woods', 'trees'],
+            successLine: 'Fresh air and tall green trees!'
+          },
+          {
+            illustration: '🐸💦🪨',
+            narrative: 'By the sparkling blue pond, Lily spots a happy green...',
+            targetDisplay: 'FROG',
+            spokenPrompt: 'By the sparkling blue pond, Lily spots a happy green... Say Frog!',
+            acceptedWords: ['frog', 'frogs'],
+            successLine: 'Ribbit, ribbit! Splash goes the frog!'
+          },
+          {
+            illustration: '🦋🌼🌸',
+            narrative: 'Dancing over the pink flowers is a colorful fluttering...',
+            targetDisplay: 'BUTTERFLY',
+            spokenPrompt: 'Dancing over the pink flowers is a colorful fluttering... Say Butterfly!',
+            acceptedWords: ['butterfly', 'butterflies'],
+            successLine: 'Flutter, flutter! Pretty wings!'
+          },
+          {
+            illustration: '🦉🎶🌙',
+            narrative: 'When the stars come out, Lily listens to Ollie Owl sing a gentle...',
+            targetDisplay: 'SONG',
+            spokenPrompt: 'When the stars come out, Lily listens to Ollie Owl sing a gentle... Say Song!',
+            acceptedWords: ['song', 'songs', 'music'],
+            successLine: 'Hoo-hoo! What a cozy forest lullaby!'
+          }
+        ]
+      },
+      {
+        id: 'ocean',
+        title: "Captain Sam's Sea Adventure",
+        badgeEmoji: '⛵',
+        scenes: [
+          {
+            illustration: '⛵🌊☀️',
+            narrative: 'Captain Sam hoists the white sail and steers his wooden...',
+            targetDisplay: 'BOAT',
+            spokenPrompt: 'Captain Sam hoists the white sail and steers his wooden... Say Boat!',
+            acceptedWords: ['boat', 'boats', 'ship'],
+            successLine: 'Ahoy! Sailing across the blue waves!'
+          },
+          {
+            illustration: '🐬💦🎉',
+            narrative: 'Leaping joyfully beside the boat is a playful gray...',
+            targetDisplay: 'DOLPHIN',
+            spokenPrompt: 'Leaping joyfully beside the boat is a playful gray... Say Dolphin!',
+            acceptedWords: ['dolphin', 'dolphins'],
+            successLine: 'Splash! The dolphin does a flip!'
+          },
+          {
+            illustration: '🐙🐚🐚🐚',
+            narrative: 'Down on the sandy ocean floor, an octopus holds three shiny...',
+            targetDisplay: 'SHELLS',
+            spokenPrompt: 'Down on the sandy ocean floor, an octopus holds three shiny... Say Shells!',
+            acceptedWords: ['shell', 'shells', 'seashells'],
+            successLine: 'One, two, three pretty seashells!'
+          },
+          {
+            illustration: '🐳💦✨',
+            narrative: 'Before sunset, a giant friendly blue whale spouts water into the...',
+            targetDisplay: 'SKY',
+            spokenPrompt: 'Before sunset, a giant friendly blue whale spouts water into the... Say Sky!',
+            acceptedWords: ['sky'],
+            successLine: 'Whoosh! What an ocean adventure!'
+          }
+        ]
+      }
+    ];
+
+    /**
+     * Complete Curriculum Data: Full Alphabet (A-Z) & Numbers (1-30)
+     */
+    const CURRICULUM = {
+      letters: [
+        {
+          id: 'A',
+          char: 'A',
+          word: 'Apple',
+          emoji: '🍎',
+          phonicsText: 'A is for Apple! Ah, ah, Apple!',
+          tracePrompt: 'Trace the letter A from top to bottom!',
+          speechPrompt: 'Say Ah, or say Apple!',
+          acceptedWords: ['a', 'ay', 'hey', 'ah', 'apple', 'apples'],
+          strokes: [
+            [[0.50, 0.16], [0.24, 0.84]],
+            [[0.50, 0.16], [0.76, 0.84]],
+            [[0.34, 0.58], [0.66, 0.58]]
+          ]
+        },
+        {
+          id: 'B',
+          char: 'B',
+          word: 'Ball',
+          emoji: '⚽',
+          phonicsText: 'B is for Ball! Buh, buh, Ball!',
+          tracePrompt: 'Trace the letter B! Down, then two bumps!',
+          speechPrompt: 'Say B, or say Ball!',
+          acceptedWords: ['b', 'be', 'bee', 'ball', 'balls'],
+          strokes: [
+            [[0.32, 0.16], [0.32, 0.84]],
+            [[0.32, 0.16], [0.56, 0.17], [0.66, 0.25], [0.68, 0.34], [0.64, 0.43], [0.54, 0.49], [0.32, 0.50]],
+            [[0.32, 0.50], [0.58, 0.51], [0.69, 0.59], [0.71, 0.68], [0.67, 0.77], [0.56, 0.83], [0.32, 0.84]]
+          ]
+        },
+        {
+          id: 'C',
+          char: 'C',
+          word: 'Cat',
+          emoji: '🐱',
+          phonicsText: 'C is for Cat! Kuh, kuh, Cat!',
+          tracePrompt: 'Curve around to trace the letter C!',
+          speechPrompt: 'Say C, or say Cat!',
+          acceptedWords: ['c', 'see', 'sea', 'cat', 'cats'],
+          strokes: [
+            [[0.74, 0.28], [0.64, 0.19], [0.50, 0.16], [0.36, 0.21], [0.27, 0.34], [0.24, 0.50], [0.27, 0.66], [0.36, 0.79], [0.50, 0.84], [0.64, 0.81], [0.74, 0.72]]
+          ]
+        },
+        {
+          id: 'D',
+          char: 'D',
+          word: 'Dog',
+          emoji: '🐶',
+          phonicsText: 'D is for Dog! Duh, duh, Dog!',
+          tracePrompt: 'Trace the letter D! Straight down and big curve!',
+          speechPrompt: 'Say D, or say Dog!',
+          acceptedWords: ['d', 'dee', 'dog', 'dogs'],
+          strokes: [
+            [[0.30, 0.16], [0.30, 0.84]],
+            [[0.30, 0.16], [0.52, 0.18], [0.66, 0.26], [0.73, 0.38], [0.75, 0.50], [0.73, 0.62], [0.66, 0.74], [0.52, 0.82], [0.30, 0.84]]
+          ]
+        },
+        {
+          id: 'E',
+          char: 'E',
+          word: 'Elephant',
+          emoji: '🐘',
+          phonicsText: 'E is for Elephant! Eh, eh, Elephant!',
+          tracePrompt: 'Trace the letter E with three bars!',
+          speechPrompt: 'Say E, or say Elephant!',
+          acceptedWords: ['e', 'ee', 'elephant', 'elephants'],
+          strokes: [
+            [[0.32, 0.16], [0.32, 0.84]],
+            [[0.32, 0.16], [0.70, 0.16]],
+            [[0.32, 0.50], [0.62, 0.50]],
+            [[0.32, 0.84], [0.70, 0.84]]
+          ]
+        },
+        {
+          id: 'F',
+          char: 'F',
+          word: 'Fish',
+          emoji: '🐠',
+          phonicsText: 'F is for Fish! Fff, fff, Fish!',
+          tracePrompt: 'Trace the letter F! Down and two bars!',
+          speechPrompt: 'Say F, or say Fish!',
+          acceptedWords: ['f', 'ef', 'fish', 'fishes'],
+          strokes: [
+            [[0.32, 0.16], [0.32, 0.84]],
+            [[0.32, 0.16], [0.70, 0.16]],
+            [[0.32, 0.50], [0.62, 0.50]]
+          ]
+        },
+        {
+          id: 'G',
+          char: 'G',
+          word: 'Giraffe',
+          emoji: '🦒',
+          phonicsText: 'G is for Giraffe! Guh, guh, Giraffe!',
+          tracePrompt: 'Curve around and tuck in for the letter G!',
+          speechPrompt: 'Say G, or say Giraffe!',
+          acceptedWords: ['g', 'gee', 'giraffe', 'giraffes'],
+          strokes: [
+            [[0.74, 0.28], [0.63, 0.19], [0.49, 0.16], [0.35, 0.21], [0.26, 0.34], [0.23, 0.50], [0.26, 0.66], [0.35, 0.79], [0.50, 0.84], [0.66, 0.80], [0.74, 0.68], [0.74, 0.52], [0.54, 0.52]]
+          ]
+        },
+        {
+          id: 'H',
+          char: 'H',
+          word: 'Hat',
+          emoji: '🎩',
+          phonicsText: 'H is for Hat! Huh, huh, Hat!',
+          tracePrompt: 'Trace two tall lines and a bridge for H!',
+          speechPrompt: 'Say H, or say Hat!',
+          acceptedWords: ['h', 'aitch', 'hat', 'hats'],
+          strokes: [
+            [[0.28, 0.16], [0.28, 0.84]],
+            [[0.72, 0.16], [0.72, 0.84]],
+            [[0.28, 0.50], [0.72, 0.50]]
+          ]
+        },
+        {
+          id: 'I',
+          char: 'I',
+          word: 'Igloo',
+          emoji: '🧊',
+          phonicsText: 'I is for Igloo! Ih, ih, Igloo!',
+          tracePrompt: 'Trace the letter I straight down, top, and bottom!',
+          speechPrompt: 'Say I, or say Igloo!',
+          acceptedWords: ['i', 'eye', 'igloo', 'igloos'],
+          strokes: [
+            [[0.50, 0.16], [0.50, 0.84]],
+            [[0.32, 0.16], [0.68, 0.16]],
+            [[0.32, 0.84], [0.68, 0.84]]
+          ]
+        },
+        {
+          id: 'J',
+          char: 'J',
+          word: 'Jellyfish',
+          emoji: '🪼',
+          phonicsText: 'J is for Jellyfish! Juh, juh, Jellyfish!',
+          tracePrompt: 'Slide down and hook up for the letter J!',
+          speechPrompt: 'Say J, or say Jellyfish!',
+          acceptedWords: ['j', 'jay', 'jellyfish', 'jelly'],
+          strokes: [
+            [[0.62, 0.16], [0.62, 0.64], [0.59, 0.75], [0.51, 0.82], [0.40, 0.84], [0.30, 0.79], [0.25, 0.68]],
+            [[0.42, 0.16], [0.76, 0.16]]
+          ]
+        },
+        {
+          id: 'K',
+          char: 'K',
+          word: 'Kite',
+          emoji: '🪁',
+          phonicsText: 'K is for Kite! Kuh, kuh, Kite!',
+          tracePrompt: 'Trace down and kick out two arms for K!',
+          speechPrompt: 'Say K, or say Kite!',
+          acceptedWords: ['k', 'kay', 'kite', 'kites'],
+          strokes: [
+            [[0.30, 0.16], [0.30, 0.84]],
+            [[0.70, 0.16], [0.32, 0.50]],
+            [[0.32, 0.50], [0.72, 0.84]]
+          ]
+        },
+        {
+          id: 'L',
+          char: 'L',
+          word: 'Lion',
+          emoji: '🦁',
+          phonicsText: 'L is for Lion! Lll, lll, Lion!',
+          tracePrompt: 'Go straight down and across for the letter L!',
+          speechPrompt: 'Say L, or say Lion!',
+          acceptedWords: ['l', 'el', 'lion', 'lions'],
+          strokes: [
+            [[0.32, 0.16], [0.32, 0.84], [0.72, 0.84]]
+          ]
+        },
+        {
+          id: 'M',
+          char: 'M',
+          word: 'Monkey',
+          emoji: '🐵',
+          phonicsText: 'M is for Monkey! Mmm, mmm, Monkey!',
+          tracePrompt: 'Climb up, dip down, and climb up for M!',
+          speechPrompt: 'Say M, or say Monkey!',
+          acceptedWords: ['m', 'em', 'monkey', 'monkeys'],
+          strokes: [
+            [[0.22, 0.84], [0.22, 0.16]],
+            [[0.22, 0.16], [0.50, 0.58]],
+            [[0.50, 0.58], [0.78, 0.16]],
+            [[0.78, 0.16], [0.78, 0.84]]
+          ]
+        },
+        {
+          id: 'N',
+          char: 'N',
+          word: 'Nest',
+          emoji: '🪺',
+          phonicsText: 'N is for Nest! Nnn, nnn, Nest!',
+          tracePrompt: 'Go up, slide down, and go up for the letter N!',
+          speechPrompt: 'Say N, or say Nest!',
+          acceptedWords: ['n', 'en', 'nest', 'nests'],
+          strokes: [
+            [[0.26, 0.84], [0.26, 0.16]],
+            [[0.26, 0.16], [0.74, 0.84]],
+            [[0.74, 0.84], [0.74, 0.16]]
+          ]
+        },
+        {
+          id: 'O',
+          char: 'O',
+          word: 'Octopus',
+          emoji: '🐙',
+          phonicsText: 'O is for Octopus! Ah, ah, Octopus!',
+          tracePrompt: 'Trace a big round circle for the letter O!',
+          speechPrompt: 'Say O, or say Octopus!',
+          acceptedWords: ['o', 'oh', 'octopus', 'octopuses'],
+          strokes: [
+            [[0.50, 0.16], [0.34, 0.20], [0.24, 0.34], [0.21, 0.50], [0.24, 0.66], [0.34, 0.80], [0.50, 0.84], [0.66, 0.80], [0.76, 0.66], [0.79, 0.50], [0.76, 0.34], [0.66, 0.20], [0.50, 0.16]]
+          ]
+        },
+        {
+          id: 'P',
+          char: 'P',
+          word: 'Penguin',
+          emoji: '🐧',
+          phonicsText: 'P is for Penguin! Puh, puh, Penguin!',
+          tracePrompt: 'Trace down and make a top loop for P!',
+          speechPrompt: 'Say P, or say Penguin!',
+          acceptedWords: ['p', 'pea', 'pee', 'penguin', 'penguins'],
+          strokes: [
+            [[0.32, 0.16], [0.32, 0.84]],
+            [[0.32, 0.16], [0.56, 0.17], [0.68, 0.24], [0.71, 0.34], [0.68, 0.44], [0.56, 0.51], [0.32, 0.52]]
+          ]
+        },
+        {
+          id: 'Q',
+          char: 'Q',
+          word: 'Queen',
+          emoji: '👑',
+          phonicsText: 'Q is for Queen! Kwuh, kwuh, Queen!',
+          tracePrompt: 'Trace a circle and add a tail for Q!',
+          speechPrompt: 'Say Q, or say Queen!',
+          acceptedWords: ['q', 'cue', 'queue', 'queen', 'queens'],
+          strokes: [
+            [[0.50, 0.16], [0.34, 0.20], [0.24, 0.34], [0.21, 0.50], [0.24, 0.66], [0.34, 0.80], [0.50, 0.84], [0.66, 0.80], [0.76, 0.66], [0.79, 0.50], [0.76, 0.34], [0.66, 0.20], [0.50, 0.16]],
+            [[0.56, 0.66], [0.78, 0.86]]
+          ]
+        },
+        {
+          id: 'R',
+          char: 'R',
+          word: 'Rabbit',
+          emoji: '🐰',
+          phonicsText: 'R is for Rabbit! Rrr, rrr, Rabbit!',
+          tracePrompt: 'Trace down, loop around, and kick a leg for R!',
+          speechPrompt: 'Say R, or say Rabbit!',
+          acceptedWords: ['r', 'are', 'rabbit', 'rabbits'],
+          strokes: [
+            [[0.32, 0.16], [0.32, 0.84]],
+            [[0.32, 0.16], [0.56, 0.17], [0.67, 0.24], [0.70, 0.34], [0.67, 0.44], [0.56, 0.50], [0.32, 0.51]],
+            [[0.48, 0.51], [0.72, 0.84]]
+          ]
+        },
+        {
+          id: 'S',
+          char: 'S',
+          word: 'Sun',
+          emoji: '☀️',
+          phonicsText: 'S is for Sun! Sss, sss, Sun!',
+          tracePrompt: 'Slither like a snake to trace the letter S!',
+          speechPrompt: 'Say S, or say Sun!',
+          acceptedWords: ['s', 'es', 'sun', 'son'],
+          strokes: [
+            [[0.68, 0.26], [0.58, 0.18], [0.44, 0.16], [0.31, 0.22], [0.28, 0.34], [0.36, 0.44], [0.52, 0.50], [0.67, 0.57], [0.72, 0.69], [0.66, 0.80], [0.50, 0.84], [0.34, 0.81], [0.26, 0.72]]
+          ]
+        },
+        {
+          id: 'T',
+          char: 'T',
+          word: 'Tiger',
+          emoji: '🐯',
+          phonicsText: 'T is for Tiger! Tuh, tuh, Tiger!',
+          tracePrompt: 'Trace across the top and straight down for T!',
+          speechPrompt: 'Say T, or say Tiger!',
+          acceptedWords: ['t', 'tea', 'tee', 'tiger', 'tigers'],
+          strokes: [
+            [[0.24, 0.16], [0.76, 0.16]],
+            [[0.50, 0.16], [0.50, 0.84]]
+          ]
+        },
+        {
+          id: 'U',
+          char: 'U',
+          word: 'Umbrella',
+          emoji: '☂️',
+          phonicsText: 'U is for Umbrella! Uh, uh, Umbrella!',
+          tracePrompt: 'Dip down and curve back up for the letter U!',
+          speechPrompt: 'Say U, or say Umbrella!',
+          acceptedWords: ['u', 'you', 'umbrella', 'umbrellas'],
+          strokes: [
+            [[0.28, 0.16], [0.28, 0.60], [0.32, 0.73], [0.40, 0.81], [0.50, 0.84], [0.60, 0.81], [0.68, 0.73], [0.72, 0.60], [0.72, 0.16]]
+          ]
+        },
+        {
+          id: 'V',
+          char: 'V',
+          word: 'Violin',
+          emoji: '🎻',
+          phonicsText: 'V is for Violin! Vvv, vvv, Violin!',
+          tracePrompt: 'Slide down to a point and back up for V!',
+          speechPrompt: 'Say V, or say Violin!',
+          acceptedWords: ['v', 'vee', 'violin', 'violins'],
+          strokes: [
+            [[0.24, 0.16], [0.50, 0.84], [0.76, 0.16]]
+          ]
+        },
+        {
+          id: 'W',
+          char: 'W',
+          word: 'Whale',
+          emoji: '🐳',
+          phonicsText: 'W is for Whale! Wuh, wuh, Whale!',
+          tracePrompt: 'Go down, up, down, and up for the letter W!',
+          speechPrompt: 'Say W, or say Whale!',
+          acceptedWords: ['w', 'double u', 'whale', 'whales'],
+          strokes: [
+            [[0.18, 0.16], [0.34, 0.84], [0.50, 0.42], [0.66, 0.84], [0.82, 0.16]]
+          ]
+        },
+        {
+          id: 'X',
+          char: 'X',
+          word: 'Xylophone',
+          emoji: '🎶',
+          phonicsText: 'X is for Xylophone! Ks, ks, Xylophone!',
+          tracePrompt: 'Criss-cross two lines to make the letter X!',
+          speechPrompt: 'Say X, or say Xylophone!',
+          acceptedWords: ['x', 'ex', 'xylophone', 'xylophones'],
+          strokes: [
+            [[0.26, 0.16], [0.74, 0.84]],
+            [[0.74, 0.16], [0.26, 0.84]]
+          ]
+        },
+        {
+          id: 'Y',
+          char: 'Y',
+          word: 'Yak',
+          emoji: '🦬',
+          phonicsText: 'Y is for Yak! Yuh, yuh, Yak!',
+          tracePrompt: 'Make a V at the top and a stem for Y!',
+          speechPrompt: 'Say Y, or say Yak!',
+          acceptedWords: ['y', 'why', 'yak', 'yaks'],
+          strokes: [
+            [[0.26, 0.16], [0.50, 0.50]],
+            [[0.74, 0.16], [0.50, 0.50]],
+            [[0.50, 0.50], [0.50, 0.84]]
+          ]
+        },
+        {
+          id: 'Z',
+          char: 'Z',
+          word: 'Zebra',
+          emoji: '🦓',
+          phonicsText: 'Z is for Zebra! Zzz, zzz, Zebra!',
+          tracePrompt: 'Zig-zag across, down, and across for Z!',
+          speechPrompt: 'Say Zzz, or say Zebra!',
+          acceptedWords: ['z', 'zee', 'zed', 'zzz', 'zebra', 'zebras'],
+          strokes: [
+            [[0.26, 0.16], [0.74, 0.16], [0.26, 0.84], [0.74, 0.84]]
+          ]
+        }
+      ],
+      numbers: NUMBER_ITEMS_META.map((meta) => {
+        const lowerWord = meta.word.toLowerCase();
+        return {
+          id: String(meta.n),
+          char: String(meta.n),
+          word: `${meta.word} ${meta.plural}`,
+          count: meta.n,
+          emoji: meta.emoji,
+          phonicsText: `Number ${meta.n}! ${meta.word} ${meta.plural.toLowerCase()}!`,
+          tracePrompt: `Trace the number ${meta.n}!`,
+          speechPrompt: `Say ${meta.word}!`,
+          acceptedWords: [String(meta.n), lowerWord, ...meta.extraAccepted],
+          strokes: buildNumberStrokes(meta.n)
+        };
+      })
+    };
+
+    // Enrich every letter & number with phoneme & mouth-articulation metadata
+    CURRICULUM.letters.forEach((item) => {
+      const meta = LETTER_PHONEME_META[item.id] || { phoneme: `/${item.id.toLowerCase()}/`, soundHint: item.id, mouthType: 'openVowel' };
+      item.phoneme = meta.phoneme;
+      item.soundHint = meta.soundHint;
+      item.mouthType = meta.mouthType;
+    });
+
+    CURRICULUM.numbers.forEach((item) => {
+      const firstWord = item.word.split(' ')[0];
+      item.phoneme = `"${firstWord}"`;
+      item.soundHint = firstWord;
+      item.mouthType = NUMBER_MOUTH_MAP[item.count] || 'openVowel';
+    });
+
+    // =========================================================================
+    // PERSISTENT APP STATE (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'sprout_sound_progress_v2';
+    const defaultState = {
+      stars: 0,
+      masteredLetters: [],
+      masteredNumbers: [],
+      phonemeStats: {},      // { [id]: { status: 'mastered'|'emerging', attempts: number, bestClarity: number } }
+      strokeSlipCounts: {},  // { [id]: number } — tracks early finger lifts / stroke hesitations
+      completedStories: [],  // ['picnic', ...]
+      voiceEnabled: true,
+      sfxEnabled: true,
+      preferredVoiceURI: ''
+    };
+
+    let appState = loadProgress();
+    let currentMode = 'letters'; // 'letters' | 'numbers' | 'speech' | 'stories'
+    let currentIndex = 0;
+    let speechCategory = 'letters'; // 'letters' | 'numbers' — keeps bottom bar strictly separated
+    let speechPoolIndex = 0;     // Index within active speechCategory
+    let currentStoryIndex = 0;   // 0..3 in Story Time mode
+    let currentSceneIndex = 0;   // 0..3 within active story
+    let tappedCountTracker = 0;  // Tracks interactive counting taps in 123 mode
+    let gateExpectedAnswer = 12;
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('sprout_sound_progress_v1');
+        if (!raw) return { ...defaultState };
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState,
+          ...parsed,
+          phonemeStats: parsed.phonemeStats || {},
+          strokeSlipCounts: parsed.strokeSlipCounts || {},
+          completedStories: parsed.completedStories || []
+        };
+      } catch (e) {
+        return { ...defaultState };
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        // Ignore storage quota errors in restricted frames
+      }
+      updateTopStarCounter();
+    }
+
+    // =========================================================================
+    // WEB SPEECH API VOICE-OVER (Warm Natural Female Voice Selection)
+    // =========================================================================
+    let selectedFemaleVoice = null;
+
+    const PREFERRED_FEMALE_VOICE_PATTERNS = [
+      /microsoft aria online/i,
+      /microsoft jenny online/i,
+      /microsoft ana online/i,
+      /google us english/i,
+      /google uk english female/i,
+      /samantha/i,
+      /victoria/i,
+      /karen/i,
+      /moira/i,
+      /tessa/i,
+      /ava/i,
+      /allison/i,
+      /susan/i,
+      /microsoft zira/i,
+      /microsoft hazel/i,
+      /female/i,
+      /woman/i
+    ];
+
+    const EXCLUDED_MALE_VOICE_PATTERNS = [
+      /\bdavid\b/i,
+      /\bmark\b/i,
+      /\balex\b/i,
+      /\bdaniel\b/i,
+      /\bfred\b/i,
+      /\bgeorge\b/i,
+      /\bguy\b/i,
+      /\bchristopher\b/i,
+      /\beric\b/i,
+      /\bsteffan\b/i,
+      /\broger\b/i,
+      /\bryan\b/i,
+      /\bmale\b/i,
+      /uk english male/i
+    ];
+
+    function isLikelyMaleVoice(voice) {
+      return EXCLUDED_MALE_VOICE_PATTERNS.some((rx) => rx.test(voice.name));
+    }
+
+    function scoreFemaleVoice(voice) {
+      const name = voice.name || '';
+      const lang = (voice.lang || '').toLowerCase();
+
+      if (isLikelyMaleVoice(voice)) return -1000;
+
+      let score = 0;
+      // Prefer English voices first
+      if (lang.startsWith('en-us')) score += 40;
+      else if (lang.startsWith('en')) score += 25;
+
+      // Boost natural/neural voices
+      if (/natural|online|neural|premium|enhanced/i.test(name)) score += 35;
+
+      // Rank explicit female voices in priority order
+      for (let i = 0; i < PREFERRED_FEMALE_VOICE_PATTERNS.length; i++) {
+        if (PREFERRED_FEMALE_VOICE_PATTERNS[i].test(name)) {
+          score += 200 - i * 8;
+          break;
+        }
+      }
+
+      return score;
+    }
+
+    function resolveBestFemaleVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+
+      // 1. Honor explicit parent selection if still available
+      if (appState.preferredVoiceURI) {
+        const manualMatch = voices.find((v) => v.voiceURI === appState.preferredVoiceURI);
+        if (manualMatch) {
+          selectedFemaleVoice = manualMatch;
+          populateVoiceDropdown(voices);
+          return selectedFemaleVoice;
+        }
+      }
+
+      // 2. Score all voices and pick the highest-ranked non-male English voice
+      const ranked = voices
+        .map((voice) => ({ voice, score: scoreFemaleVoice(voice) }))
+        .filter((entry) => entry.score > -500)
+        .sort((a, b) => b.score - a.score);
+
+      selectedFemaleVoice = ranked.length ? ranked[0].voice : voices[0];
+      populateVoiceDropdown(voices);
+      return selectedFemaleVoice;
+    }
+
+    function populateVoiceDropdown(voices) {
+      const dropdown = document.getElementById('voiceSelectDropdown');
+      if (!dropdown) return;
+
+      const currentVal = appState.preferredVoiceURI || '';
+      dropdown.innerHTML = '';
+
+      const autoOpt = document.createElement('option');
+      autoOpt.value = '';
+      autoOpt.textContent = selectedFemaleVoice
+        ? `Auto (${selectedFemaleVoice.name})`
+        : 'Auto-Select Warm Female Voice';
+      dropdown.appendChild(autoOpt);
+
+      // List female/neutral English voices first so parents see clean choices
+      const filteredVoices = voices
+        .filter((v) => (v.lang || '').toLowerCase().startsWith('en') && !isLikelyMaleVoice(v))
+        .sort((a, b) => scoreFemaleVoice(b) - scoreFemaleVoice(a));
+
+      filteredVoices.forEach((voice) => {
+        const opt = document.createElement('option');
+        opt.value = voice.voiceURI;
+        opt.textContent = `${voice.name} (${voice.lang})`;
+        dropdown.appendChild(opt);
+      });
+
+      dropdown.value = currentVal;
+    }
+
+    if ('speechSynthesis' in window) {
+      resolveBestFemaleVoice();
+      window.speechSynthesis.onvoiceschanged = () => {
+        resolveBestFemaleVoice();
+      };
+    }
+
+    function speakText(text) {
+      if (!appState.voiceEnabled) return;
+      if (!('speechSynthesis' in window)) return;
+
+      try {
+        window.speechSynthesis.cancel();
+        if (!selectedFemaleVoice) {
+          resolveBestFemaleVoice();
+        }
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        if (selectedFemaleVoice) {
+          utterance.voice = selectedFemaleVoice;
+          utterance.lang = selectedFemaleVoice.lang || 'en-US';
+        } else {
+          utterance.lang = 'en-US';
+        }
+
+        utterance.rate = 0.92;  // Clear, gentle pacing for early childhood
+        utterance.pitch = 1.12; // Warm, expressive female cadence without sounding robotic
+        utterance.volume = 1.0;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        // Gracefully ignore speech synthesis restrictions
+      }
+    }
+
+    // =========================================================================
+    // TRACING CANVAS ENGINE (Strict Sequential Multi-Stroke Validation)
+    // =========================================================================
+    const traceCanvas = document.getElementById('traceCanvas');
+    const traceCtx = traceCanvas.getContext('2d');
+    let canvasSize = 340;
+    let isDrawing = false;
+    let completedStrokePolylines = []; // Locked ink polylines for finished strokes
+    let currentUserStroke = [];        // Active ink polyline for current stroke
+    let strokeCheckpoints = [];        // Array of arrays: [[{x, y, hit}], ...] per stroke
+    let activeStrokeIndex = 0;         // Current stroke index (0 .. strokes.length - 1)
+    let nextCheckpointIndex = 0;       // Sequential checkpoint cursor within active stroke
+    let totalCheckpointsCount = 0;     // Total checkpoints across all strokes
+    let itemCompleted = false;
+    let pulseFrameId = null;
+
+    function getActiveItem() {
+      if (currentMode === 'letters') {
+        return CURRICULUM.letters[currentIndex];
+      }
+      if (currentMode === 'numbers') {
+        return CURRICULUM.numbers[currentIndex];
+      }
+      const speechList = speechCategory === 'numbers' ? CURRICULUM.numbers : CURRICULUM.letters;
+      return speechList[speechPoolIndex % speechList.length];
+    }
+
+    /**
+     * Builds dense, ordered checkpoints for each individual stroke from 0% to 100%,
+     * guaranteeing an explicit start checkpoint and final endpoint tip checkpoint.
+     */
+    function buildCheckpointsForItem(item) {
+      totalCheckpointsCount = 0;
+      return item.strokes.map((stroke) => {
+        const pts = [];
+        for (let i = 0; i < stroke.length - 1; i++) {
+          const [x1, y1] = stroke[i];
+          const [x2, y2] = stroke[i + 1];
+          const dist = Math.hypot(x2 - x1, y2 - y1);
+          const steps = Math.max(6, Math.ceil(dist * 24));
+          const startStep = i === 0 ? 0 : 1; // Avoid duplicate junction point
+          for (let s = startStep; s <= steps; s++) {
+            const t = s / steps;
+            pts.push({
+              x: x1 + (x2 - x1) * t,
+              y: y1 + (y2 - y1) * t,
+              hit: false
+            });
+          }
+        }
+        // Explicitly pin the final endpoint tip of this stroke
+        const [lastX, lastY] = stroke[stroke.length - 1];
+        const lastPt = pts[pts.length - 1];
+        if (!lastPt || Math.hypot(lastPt.x - lastX, lastPt.y - lastY) > 0.001) {
+          pts.push({ x: lastX, y: lastY, hit: false });
+        }
+        totalCheckpointsCount += pts.length;
+        return pts;
+      });
+    }
+
+    function updateTracingProgressBar() {
+      let hitSum = 0;
+      strokeCheckpoints.forEach((sc) => {
+        sc.forEach((cp) => {
+          if (cp.hit) hitSum++;
+        });
+      });
+      const pct = totalCheckpointsCount
+        ? Math.min(100, Math.round((hitSum / totalCheckpointsCount) * 100))
+        : 0;
+      document.getElementById('traceProgressBar').style.width = `${pct}%`;
+      document.getElementById('tracePercentBadge').textContent = `${pct}%`;
+    }
+
+    function resizeTracingCanvas() {
+      const wrapper = document.getElementById('canvasWrapper');
+      if (!wrapper) return;
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvasSize = Math.max(220, Math.floor(rect.width));
+
+      traceCanvas.width = canvasSize * dpr;
+      traceCanvas.height = canvasSize * dpr;
+      traceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      renderTracingCanvas();
+    }
+
+    function renderTracingCanvas() {
+      const item = getActiveItem();
+      traceCtx.clearRect(0, 0, canvasSize, canvasSize);
+
+      // 1. Subtle Primary-School Guide Lines (Top, Midline dashed, Baseline)
+      traceCtx.save();
+      traceCtx.strokeStyle = '#E2E8F0';
+      traceCtx.lineWidth = 2;
+      [0.16, 0.84].forEach((yRatio) => {
+        traceCtx.beginPath();
+        traceCtx.moveTo(20, canvasSize * yRatio);
+        traceCtx.lineTo(canvasSize - 20, canvasSize * yRatio);
+        traceCtx.stroke();
+      });
+      traceCtx.setLineDash([8, 8]);
+      traceCtx.beginPath();
+      traceCtx.moveTo(20, canvasSize * 0.50);
+      traceCtx.lineTo(canvasSize - 20, canvasSize * 0.50);
+      traceCtx.stroke();
+      traceCtx.restore();
+
+      // 2. Wide Track Background for All Strokes (Upcoming vs Active)
+      item.strokes.forEach((stroke, sIdx) => {
+        traceCtx.save();
+        traceCtx.lineCap = 'round';
+        traceCtx.lineJoin = 'round';
+        traceCtx.lineWidth = canvasSize * 0.135;
+        traceCtx.strokeStyle =
+          sIdx === activeStrokeIndex && !itemCompleted ? '#BAE6FD' : '#F1F5F9';
+
+        traceCtx.beginPath();
+        stroke.forEach(([nx, ny], idx) => {
+          const px = nx * canvasSize;
+          const py = ny * canvasSize;
+          if (idx === 0) traceCtx.moveTo(px, py);
+          else traceCtx.lineTo(px, py);
+        });
+        traceCtx.stroke();
+        traceCtx.restore();
+      });
+
+      // 3. Dashed Center Guide Lines (Bold Sky Blue on Active Stroke, Soft Slate on Upcoming)
+      item.strokes.forEach((stroke, sIdx) => {
+        if (sIdx < activeStrokeIndex) return; // Already locked in solid ink
+        const isCurrent = sIdx === activeStrokeIndex && !itemCompleted;
+
+        traceCtx.save();
+        traceCtx.lineCap = 'round';
+        traceCtx.lineJoin = 'round';
+        traceCtx.strokeStyle = isCurrent ? '#0284C7' : '#CBD5E1';
+        traceCtx.lineWidth = isCurrent ? 4.5 : 3;
+        traceCtx.setLineDash(isCurrent ? [10, 10] : [6, 12]);
+
+        traceCtx.beginPath();
+        stroke.forEach(([nx, ny], idx) => {
+          const px = nx * canvasSize;
+          const py = ny * canvasSize;
+          if (idx === 0) traceCtx.moveTo(px, py);
+          else traceCtx.lineTo(px, py);
+        });
+        traceCtx.stroke();
+        traceCtx.restore();
+      });
+
+      // 4. Checkpoint Dots on Active Stroke (Shows exact remaining path to endpoint)
+      if (!itemCompleted && strokeCheckpoints[activeStrokeIndex]) {
+        const activeCps = strokeCheckpoints[activeStrokeIndex];
+        activeCps.forEach((cp, idx) => {
+          const isEndpoint = idx === activeCps.length - 1;
+          traceCtx.beginPath();
+          traceCtx.arc(
+            cp.x * canvasSize,
+            cp.y * canvasSize,
+            isEndpoint ? 8.5 : cp.hit ? 5.5 : 3.5,
+            0,
+            Math.PI * 2
+          );
+          if (cp.hit) {
+            traceCtx.fillStyle = '#10B981';
+          } else if (isEndpoint) {
+            traceCtx.fillStyle = '#F59E0B'; // Golden finish flag dot at end of stroke
+          } else {
+            traceCtx.fillStyle = '#7DD3FC';
+          }
+          traceCtx.fill();
+        });
+      }
+
+      // 5. Completed Strokes (Locked in Vibrant Emerald/Coral Crayon Ink)
+      traceCtx.save();
+      traceCtx.lineCap = 'round';
+      traceCtx.lineJoin = 'round';
+      traceCtx.lineWidth = canvasSize * 0.09;
+      traceCtx.strokeStyle = '#10B981';
+      completedStrokePolylines.forEach((stroke) => {
+        if (stroke.length < 2) return;
+        traceCtx.beginPath();
+        stroke.forEach((pt, idx) => {
+          const px = pt.x * canvasSize;
+          const py = pt.y * canvasSize;
+          if (idx === 0) traceCtx.moveTo(px, py);
+          else traceCtx.lineTo(px, py);
+        });
+        traceCtx.stroke();
+      });
+      traceCtx.restore();
+
+      // 6. Active In-Progress Crayon Stroke
+      if (currentUserStroke.length >= 2) {
+        traceCtx.save();
+        traceCtx.lineCap = 'round';
+        traceCtx.lineJoin = 'round';
+        traceCtx.lineWidth = canvasSize * 0.09;
+        traceCtx.strokeStyle = '#FB7185';
+        traceCtx.beginPath();
+        currentUserStroke.forEach((pt, idx) => {
+          const px = pt.x * canvasSize;
+          const py = pt.y * canvasSize;
+          if (idx === 0) traceCtx.moveTo(px, py);
+          else traceCtx.lineTo(px, py);
+        });
+        traceCtx.stroke();
+        traceCtx.restore();
+      }
+
+      // 7. Pulsing Numbered Start Badge ("1", "2", "3") at the Start of the Active Stroke
+      if (!itemCompleted && item.strokes[activeStrokeIndex]) {
+        const [sx, sy] = item.strokes[activeStrokeIndex][0];
+        const cx = sx * canvasSize;
+        const cy = sy * canvasSize;
+        const pulse = 1 + Math.sin(Date.now() / 220) * 0.14;
+
+        // Soft outer glow halo
+        traceCtx.beginPath();
+        traceCtx.arc(cx, cy, 21 * pulse, 0, Math.PI * 2);
+        traceCtx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+        traceCtx.fill();
+
+        // Solid green start circle
+        traceCtx.beginPath();
+        traceCtx.arc(cx, cy, 15, 0, Math.PI * 2);
+        traceCtx.fillStyle = '#10B981';
+        traceCtx.fill();
+        traceCtx.lineWidth = 3;
+        traceCtx.strokeStyle = '#FFFFFF';
+        traceCtx.stroke();
+
+        // Stroke step number ("1", "2", "3")
+        traceCtx.fillStyle = '#FFFFFF';
+        traceCtx.font = '900 15px Nunito, sans-serif';
+        traceCtx.textAlign = 'center';
+        traceCtx.textBaseline = 'middle';
+        traceCtx.fillText(String(activeStrokeIndex + 1), cx, cy + 1);
+      }
+    }
+
+    function startStartDotPulseLoop() {
+      if (pulseFrameId) cancelAnimationFrame(pulseFrameId);
+      const tick = () => {
+        if (!itemCompleted && currentMode !== 'speech' && !isDrawing) {
+          renderTracingCanvas();
+        }
+        pulseFrameId = requestAnimationFrame(tick);
+      };
+      pulseFrameId = requestAnimationFrame(tick);
+    }
+
+    function getNormalizedPointerPos(evt) {
+      const rect = traceCanvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+        y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+      };
+    }
+
+    /**
+     * Strictly advances checkpoints in sequential forward order along the active stroke.
+     * Prevents skipping straight to the end or completing before the final endpoint tip is reached.
+     */
+    function evaluateTracingProgress(pt) {
+      if (itemCompleted) return;
+      const activeCps = strokeCheckpoints[activeStrokeIndex];
+      if (!activeCps) return;
+
+      // Kid-friendly hitbox radius (0.105) with tight sequential lookahead (max 3 checkpoints ahead)
+      const hitRadius = 0.105;
+      const lookaheadWindow = 3;
+      let newlyHit = false;
+
+      while (nextCheckpointIndex < activeCps.length) {
+        let matchedIndex = -1;
+        const maxScan = Math.min(activeCps.length - 1, nextCheckpointIndex + lookaheadWindow);
+
+        for (let idx = nextCheckpointIndex; idx <= maxScan; idx++) {
+          const cp = activeCps[idx];
+          if (Math.hypot(cp.x - pt.x, cp.y - pt.y) <= hitRadius) {
+            matchedIndex = idx;
+          }
+        }
+
+        if (matchedIndex >= nextCheckpointIndex) {
+          for (let fill = nextCheckpointIndex; fill <= matchedIndex; fill++) {
+            activeCps[fill].hit = true;
+          }
+          nextCheckpointIndex = matchedIndex + 1;
+          newlyHit = true;
+        } else {
+          break;
+        }
+      }
+
+      updateTracingProgressBar();
+
+      // Check if 100% of checkpoints (including the final tip) on the current stroke are reached
+      if (nextCheckpointIndex >= activeCps.length) {
+        completeActiveStroke();
+      } else if (newlyHit) {
+        const ratio = nextCheckpointIndex / activeCps.length;
+        playCheckpointChime(ratio);
+      }
+    }
+
+    function completeActiveStroke() {
+      const item = getActiveItem();
+      // Lock the finished stroke into completedStrokePolylines
+      completedStrokePolylines.push([...currentUserStroke]);
+      currentUserStroke = [];
+      isDrawing = false;
+
+      if (activeStrokeIndex < item.strokes.length - 1) {
+        // Advance to the next sequential stroke
+        activeStrokeIndex += 1;
+        nextCheckpointIndex = 0;
+        playStrokeCompleteChime(activeStrokeIndex);
+        renderTracingCanvas();
+
+        const remaining = item.strokes.length - activeStrokeIndex;
+        const promptEl = document.getElementById('mascotPromptText');
+        promptEl.textContent = `Great stroke! Now trace line ${activeStrokeIndex + 1} of ${item.strokes.length}!`;
+      } else {
+        // Every single stroke and its final endpoint have been traced!
+        handleActivitySuccess();
+      }
+    }
+
+    function startTrace(evt) {
+      evt.preventDefault();
+      ensureAudioContext();
+      if (itemCompleted) return;
+
+      const pt = getNormalizedPointerPos(evt);
+      const activeCps = strokeCheckpoints[activeStrokeIndex];
+      if (!activeCps || activeCps.length === 0) return;
+
+      // Require starting near the green numbered start dot (within generous 0.16 radius)
+      const startCp = activeCps[0];
+      if (nextCheckpointIndex === 0 && Math.hypot(startCp.x - pt.x, startCp.y - pt.y) > 0.16) {
+        playPopSound(0);
+        document.getElementById('mascotPromptText').textContent = `Start on the green dot ${activeStrokeIndex + 1}!`;
+        return;
+      }
+
+      isDrawing = true;
+      currentUserStroke = [pt];
+      evaluateTracingProgress(pt);
+      renderTracingCanvas();
+    }
+
+    function moveTrace(evt) {
+      if (!isDrawing || itemCompleted) return;
+      evt.preventDefault();
+      const pt = getNormalizedPointerPos(evt);
+      currentUserStroke.push(pt);
+      evaluateTracingProgress(pt);
+      renderTracingCanvas();
+    }
+
+    function endTrace() {
+      if (!isDrawing) return;
+      isDrawing = false;
+
+      // If the child lifted their finger before finishing the active stroke's final endpoint,
+      // preserve previously completed strokes and reset only the incomplete active stroke cleanly.
+      if (!itemCompleted) {
+        const activeCps = strokeCheckpoints[activeStrokeIndex];
+        if (activeCps && nextCheckpointIndex < activeCps.length) {
+          // Record stroke slip/hesitation for Parent Dashboard motor insights
+          const activeItem = getActiveItem();
+          if (activeItem && nextCheckpointIndex > 1) {
+            appState.strokeSlipCounts[activeItem.id] = (appState.strokeSlipCounts[activeItem.id] || 0) + 1;
+            saveProgress();
+          }
+
+          activeCps.forEach((cp) => {
+            cp.hit = false;
+          });
+          nextCheckpointIndex = 0;
+          currentUserStroke = [];
+          updateTracingProgressBar();
+          renderTracingCanvas();
+          document.getElementById('mascotPromptText').textContent =
+            `Almost! Trace all the way to the yellow dot on line ${activeStrokeIndex + 1}!`;
+        }
+      }
+    }
+
+    traceCanvas.addEventListener('mousedown', startTrace);
+    traceCanvas.addEventListener('mousemove', moveTrace);
+    window.addEventListener('mouseup', endTrace);
+
+    traceCanvas.addEventListener('touchstart', startTrace, { passive: false });
+    traceCanvas.addEventListener('touchmove', moveTrace, { passive: false });
+    window.addEventListener('touchend', endTrace);
+
+    // =========================================================================
+    // CELEBRATION, CONFETTI, & MASTERY TRACKING
+    // =========================================================================
+    function handleActivitySuccess() {
+      itemCompleted = true;
+      isDrawing = false;
+      renderTracingCanvas();
+
+      const item = getActiveItem();
+      document.getElementById('canvasSuccessOverlay').classList.remove('hidden');
+      document.getElementById('traceProgressBar').style.width = '100%';
+      document.getElementById('tracePercentBadge').textContent = '100%';
+
+      // Award star & record mastery
+      appState.stars += 1;
+      if (CURRICULUM.letters.some((l) => l.id === item.id)) {
+        if (!appState.masteredLetters.includes(item.id)) {
+          appState.masteredLetters.push(item.id);
+        }
+      } else {
+        if (!appState.masteredNumbers.includes(item.id)) {
+          appState.masteredNumbers.push(item.id);
+        }
+      }
+      saveProgress();
+      renderItemPills();
+
+      // Mascot animation + Sound + Voice-over + Confetti
+      triggerMascotCelebrate();
+      playCelebrationFanfare();
+      launchConfetti();
+
+      const promptBox = document.getElementById('mascotPromptText');
+      promptBox.textContent = `Yay! ${item.phonicsText}`;
+      speakText(`Great job! ${item.phonicsText}`);
+    }
+
+    function triggerMascotCelebrate() {
+      const owl = document.getElementById('ollieMascot');
+      owl.classList.remove('owl-celebrate');
+      void owl.offsetWidth; // Force reflow to restart animation
+      owl.classList.add('owl-celebrate');
+    }
+
+    // Lightweight Confetti Particle Burst
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function launchConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      const colors = ['#38BDF8', '#FBBF24', '#FB7185', '#34D399', '#A78BFA'];
+
+      confettiParticles = Array.from({ length: 65 }, () => ({
+        x: window.innerWidth * (0.25 + Math.random() * 0.5),
+        y: window.innerHeight * 0.45,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -Math.random() * 14 - 4,
+        size: Math.random() * 9 + 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 12
+      }));
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let alive = false;
+
+      confettiParticles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.45; // Gravity
+        p.rotation += p.vRot;
+
+        if (p.y < confettiCanvas.height + 30) {
+          alive = true;
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate((p.rotation * Math.PI) / 180);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          confettiCtx.restore();
+        }
+      });
+
+      if (alive) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // MOUTH & TONGUE ARTICULATION COACH + PHONEME SPEECH RECOGNITION
+    // =========================================================================
+    const SpeechRecClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+    let mouthDemoTimer = null;
+
+    function applyMouthShape(profileKey, openBoost = 0) {
+      const profile = ARTICULATION_PROFILES[profileKey] || ARTICULATION_PROFILES.openVowel;
+      const cavity = document.getElementById('mouthCavity');
+      const upperLip = document.getElementById('mouthUpperLip');
+      const lowerLip = document.getElementById('mouthLowerLip');
+      const tongue = document.getElementById('mouthTongue');
+      const topTeeth = document.getElementById('mouthTopTeeth');
+      const airflow = document.getElementById('mouthAirflowGroup');
+
+      if (!cavity || !upperLip) return;
+
+      cavity.setAttribute('rx', String(profile.cavityRx));
+      cavity.setAttribute('ry', String(profile.cavityRy + openBoost));
+      upperLip.setAttribute('d', profile.upperLipD);
+      lowerLip.setAttribute('d', profile.lowerLipD);
+      tongue.setAttribute('d', profile.tongueD);
+      topTeeth.setAttribute('transform', `translate(0, ${profile.topTeethY})`);
+
+      if (profile.airflow) {
+        airflow.classList.remove('hidden');
+      } else {
+        airflow.classList.add('hidden');
+      }
+    }
+
+    function updateMouthCoachForItem(item) {
+      const profileKey = item.mouthType || 'openVowel';
+      const profile = ARTICULATION_PROFILES[profileKey] || ARTICULATION_PROFILES.openVowel;
+      applyMouthShape(profileKey, 0);
+      const tipEl = document.getElementById('mouthTipLabel');
+      if (tipEl) tipEl.textContent = profile.tip;
+    }
+
+    function animateMouthDemonstration(item) {
+      if (mouthDemoTimer) clearTimeout(mouthDemoTimer);
+      const profileKey = item.mouthType || 'openVowel';
+      const profile = ARTICULATION_PROFILES[profileKey] || ARTICULATION_PROFILES.openVowel;
+
+      // Step 1: Prepare neutral rest posture
+      applyMouthShape('bilabial', -4);
+      // Step 2: Transition to target articulation shape
+      mouthDemoTimer = setTimeout(() => {
+        applyMouthShape(profileKey, 4);
+        setTimeout(() => {
+          applyMouthShape(profileKey, 0);
+        }, 700);
+      }, 280);
+
+      speakText(`${profile.tip} Now say ${item.soundHint}, ${item.word}!`);
+    }
+
+    function recordPhonemeAttempt(item, clarityScore, isMastered) {
+      const prev = appState.phonemeStats[item.id] || { status: 'emerging', attempts: 0, bestClarity: 0 };
+      const bestClarity = Math.max(prev.bestClarity, clarityScore);
+      const status = isMastered || prev.status === 'mastered' ? 'mastered' : 'emerging';
+
+      appState.phonemeStats[item.id] = {
+        status,
+        attempts: prev.attempts + 1,
+        bestClarity
+      };
+      saveProgress();
+      updateSpeechMasteryBadge(item);
+    }
+
+    function updateSpeechMasteryBadge(item) {
+      const pill = document.getElementById('speechMasteryPill');
+      if (!pill) return;
+      const stat = appState.phonemeStats[item.id];
+      if (!stat) {
+        pill.textContent = 'Ready to practice';
+        pill.className = 'text-xs font-extrabold text-slate-500';
+      } else if (stat.status === 'mastered') {
+        pill.textContent = `⭐ Mastered (${stat.bestClarity}% clarity)`;
+        pill.className = 'text-xs font-extrabold text-emerald-600';
+      } else {
+        pill.textContent = `🌱 Emerging (${stat.bestClarity}% clarity)`;
+        pill.className = 'text-xs font-extrabold text-amber-600';
+      }
+    }
+
+    /**
+     * Evaluates spoken transcripts for target phoneme onset and target word clarity
+     */
+    function evaluateSpokenPhoneme(transcripts, item) {
+      const primary = transcripts[0] || '';
+      const targetWordClean = item.word.split(' ')[0].toLowerCase();
+      const targetCharLower = item.char.toLowerCase();
+
+      // Exact word or accepted homophone match -> 95–100% clarity
+      const exactMatch = transcripts.some((t) =>
+        item.acceptedWords.some((target) => t === target || t.split(/\s+/).includes(target))
+      );
+      if (exactMatch) {
+        return { clarity: 98, status: 'mastered', heard: primary };
+      }
+
+      // Partial onset match (child produced the right initial sound/phoneme on another word)
+      const onsetMatch = transcripts.some(
+        (t) => t.startsWith(targetCharLower) || (targetWordClean.length > 2 && t.startsWith(targetWordClean.slice(0, 2)))
+      );
+      if (onsetMatch) {
+        return { clarity: 68, status: 'emerging', heard: primary };
+      }
+
+      return { clarity: 35, status: 'emerging', heard: primary };
+    }
+
+    function startSpeechRecognition() {
+      ensureAudioContext();
+      const item = getActiveItem();
+      const feedbackEl = document.getElementById('speechHeardFeedback');
+      const statusEl = document.getElementById('phonemeClarityStatus');
+      const barEl = document.getElementById('phonemeClarityBar');
+      const pulseRing = document.getElementById('micPulseRing');
+      const micLabel = document.getElementById('micBtnLabel');
+      const profile = ARTICULATION_PROFILES[item.mouthType] || ARTICULATION_PROFILES.openVowel;
+
+      if (!SpeechRecClass) {
+        feedbackEl.textContent = 'Voice mic is unavailable in this browser — tap "I Said It!" below!';
+        animateMouthDemonstration(item);
+        return;
+      }
+
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      try {
+        recognition = new SpeechRecClass();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 5;
+
+        recognition.onstart = () => {
+          isListening = true;
+          pulseRing.classList.remove('hidden');
+          micLabel.textContent = 'Listening...';
+          statusEl.textContent = 'Listening...';
+          feedbackEl.textContent = `Say ${item.phoneme} ("${item.soundHint}") or "${item.word}"...`;
+          playPopSound(2);
+        };
+
+        recognition.onresult = (event) => {
+          const transcripts = [];
+          for (let i = 0; i < event.results[0].length; i++) {
+            transcripts.push(event.results[0][i].transcript.toLowerCase().trim());
+          }
+          const result = evaluateSpokenPhoneme(transcripts, item);
+          barEl.style.width = `${result.clarity}%`;
+
+          if (result.status === 'mastered') {
+            statusEl.textContent = `Target ${item.phoneme}: Strong!`;
+            statusEl.className = 'text-emerald-600';
+            feedbackEl.textContent = `You said "${result.heard}"! Crystal clear ${item.phoneme} sound!`;
+            recordPhonemeAttempt(item, result.clarity, true);
+            handleActivitySuccess();
+          } else if (result.clarity >= 60) {
+            statusEl.textContent = `Target ${item.phoneme}: Emerging!`;
+            statusEl.className = 'text-amber-600';
+            feedbackEl.textContent = `Good start with "${result.heard}"! ${profile.tip}`;
+            recordPhonemeAttempt(item, result.clarity, false);
+            speakText(`Nice start! ${profile.tip} Try saying ${item.word}!`);
+          } else {
+            statusEl.textContent = 'Let’s practice together!';
+            statusEl.className = 'text-purple-600';
+            feedbackEl.textContent = `I heard "${result.heard}". Tip: ${profile.tip}`;
+            recordPhonemeAttempt(item, result.clarity, false);
+            speakText(`Almost! ${profile.tip} Let's say ${item.word} together!`);
+          }
+        };
+
+        recognition.onerror = () => {
+          feedbackEl.textContent = 'Tap the mic to try again, or tap "I Said It!"';
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          pulseRing.classList.add('hidden');
+          micLabel.textContent = 'Speak';
+        };
+
+        recognition.start();
+      } catch (e) {
+        feedbackEl.textContent = 'Tap "I Said It!" to celebrate!';
+      }
+    }
+
+    // =========================================================================
+    // CALL-AND-RESPONSE STORYTELLING ENGINE ('Story Time')
+    // =========================================================================
+    let storyListening = false;
+    let storyRecognition = null;
+
+    function getActiveStory() {
+      return INTERACTIVE_STORIES[currentStoryIndex % INTERACTIVE_STORIES.length];
+    }
+
+    function getActiveStoryScene() {
+      const story = getActiveStory();
+      return story.scenes[currentSceneIndex % story.scenes.length];
+    }
+
+    function renderStoryScene(shouldSpeak = false) {
+      const story = getActiveStory();
+      const scene = getActiveStoryScene();
+
+      document.getElementById('storyTitleBadge').textContent = `${story.badgeEmoji} ${story.title}`;
+      document.getElementById('storySceneIllustration').textContent = scene.illustration;
+      document.getElementById('storyNarrativeText').textContent = scene.narrative;
+      document.getElementById('storyTargetBlank').textContent = `"${scene.targetDisplay}"`;
+      document.getElementById('storyFeedbackText').textContent = 'Listen to Ollie, then say the missing word aloud!';
+      document.getElementById('mascotPromptText').textContent = `Say "${scene.targetDisplay}" to continue the story!`;
+
+      // Render Scene Progress Dots (1..4)
+      const dotsEl = document.getElementById('storySceneDots');
+      dotsEl.innerHTML = '';
+      story.scenes.forEach((_, idx) => {
+        const dot = document.createElement('span');
+        dot.className = `w-3 h-3 rounded-full transition-all ${
+          idx < currentSceneIndex
+            ? 'bg-emerald-500'
+            : idx === currentSceneIndex
+            ? 'bg-amber-500 scale-125'
+            : 'bg-amber-200'
+        }`;
+        dotsEl.appendChild(dot);
+      });
+
+      if (shouldSpeak) {
+        speakText(scene.spokenPrompt);
+      }
+    }
+
+    function advanceStoryScene() {
+      const story = getActiveStory();
+      const scene = getActiveStoryScene();
+      const feedbackEl = document.getElementById('storyFeedbackText');
+
+      feedbackEl.textContent = `⭐ ${scene.successLine}`;
+      triggerMascotCelebrate();
+      playCelebrationFanfare();
+
+      if (currentSceneIndex < story.scenes.length - 1) {
+        speakText(scene.successLine);
+        setTimeout(() => {
+          currentSceneIndex += 1;
+          renderStoryScene(true);
+        }, 1800);
+      } else {
+        // Finished entire 4-scene story!
+        appState.stars += 2;
+        if (!appState.completedStories.includes(story.id)) {
+          appState.completedStories.push(story.id);
+        }
+        saveProgress();
+        renderItemPills();
+        launchConfetti();
+        speakText(`${scene.successLine} You finished ${story.title}! Two bonus stars!`);
+        feedbackEl.textContent = `🎉 You finished "${story.title}"! (+2 Stars)`;
+        currentSceneIndex = 0;
+      }
+    }
+
+    function startStorySpeechRecognition() {
+      ensureAudioContext();
+      const scene = getActiveStoryScene();
+      const feedbackEl = document.getElementById('storyFeedbackText');
+      const pulseRing = document.getElementById('storyMicPulseRing');
+      const micLabel = document.getElementById('storyMicLabel');
+
+      if (!SpeechRecClass) {
+        feedbackEl.textContent = `Voice mic unavailable — tap "Say & Continue" for "${scene.targetDisplay}"!`;
+        speakText(scene.spokenPrompt);
+        return;
+      }
+
+      if (storyListening && storyRecognition) {
+        storyRecognition.stop();
+        return;
+      }
+
+      try {
+        storyRecognition = new SpeechRecClass();
+        storyRecognition.lang = 'en-US';
+        storyRecognition.interimResults = false;
+        storyRecognition.maxAlternatives = 5;
+
+        storyRecognition.onstart = () => {
+          storyListening = true;
+          pulseRing.classList.remove('hidden');
+          micLabel.textContent = 'Listening...';
+          feedbackEl.textContent = `Listening for "${scene.targetDisplay}"...`;
+          playPopSound(2);
+        };
+
+        storyRecognition.onresult = (event) => {
+          const transcripts = [];
+          for (let i = 0; i < event.results[0].length; i++) {
+            transcripts.push(event.results[0][i].transcript.toLowerCase().trim());
+          }
+          const spoken = transcripts[0] || '';
+          const matched = transcripts.some((t) =>
+            scene.acceptedWords.some((target) => t === target || t.includes(target))
+          );
+
+          if (matched) {
+            advanceStoryScene();
+          } else {
+            feedbackEl.textContent = `I heard "${spoken}". Say "${scene.targetDisplay}" to help the story!`;
+            speakText(`Almost! Say ${scene.targetDisplay}!`);
+          }
+        };
+
+        storyRecognition.onerror = () => {
+          feedbackEl.textContent = `Tap Answer again, or tap "Say & Continue"!`;
+        };
+
+        storyRecognition.onend = () => {
+          storyListening = false;
+          pulseRing.classList.add('hidden');
+          micLabel.textContent = 'Answer';
+        };
+
+        storyRecognition.start();
+      } catch (e) {
+        feedbackEl.textContent = 'Tap "Say & Continue" to advance the story!';
+      }
+    }
+
+    // =========================================================================
+    // UI RENDERING & MODE SWITCHING
+    // =========================================================================
+    function updateTopStarCounter() {
+      document.getElementById('starCountDisplay').textContent = appState.stars;
+    }
+
+    function renderItemPills() {
+      const container = document.getElementById('itemPillContainer');
+      container.innerHTML = '';
+
+      if (currentMode === 'stories') {
+        INTERACTIVE_STORIES.forEach((story, idx) => {
+          const isDone = appState.completedStories.includes(story.id);
+          const isActive = idx === currentStoryIndex % INTERACTIVE_STORIES.length;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn-chunky shrink-0 px-3.5 h-11 rounded-2xl font-black text-xs sm:text-sm border-b-4 transition-all flex items-center gap-1.5 ${
+            isActive
+              ? 'bg-amber-400 text-slate-950 border-amber-600 scale-105'
+              : isDone
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+              : 'bg-white text-slate-700 border-slate-300'
+          }`;
+          btn.textContent = `${story.badgeEmoji} ${story.title.split(' ')[0]}${isDone ? ' ⭐' : ''}`;
+          btn.onclick = () => {
+            currentStoryIndex = idx;
+            currentSceneIndex = 0;
+            loadCurrentActivity(true);
+          };
+          container.appendChild(btn);
+        });
+        return;
+      }
+
+      if (currentMode === 'speech') {
+        const speechList = speechCategory === 'numbers' ? CURRICULUM.numbers : CURRICULUM.letters;
+        const masteredList =
+          speechCategory === 'numbers' ? appState.masteredNumbers : appState.masteredLetters;
+
+        speechList.forEach((item, idx) => {
+          const isMastered =
+            masteredList.includes(item.id) ||
+            (appState.phonemeStats[item.id] && appState.phonemeStats[item.id].status === 'mastered');
+          const isActive = idx === speechPoolIndex % speechList.length;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn-chunky shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-2xl font-black text-xs sm:text-sm border-b-4 transition-all ${
+            isActive
+              ? 'bg-purple-500 text-white border-purple-700 scale-110'
+              : isMastered
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+              : 'bg-white text-slate-700 border-slate-300'
+          }`;
+          btn.textContent = item.char;
+          btn.onclick = () => {
+            speechPoolIndex = idx;
+            loadCurrentActivity(true);
+          };
+          container.appendChild(btn);
+          if (isActive) {
+            requestAnimationFrame(() => btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }));
+          }
+        });
+        return;
+      }
+
+      const list = currentMode === 'letters' ? CURRICULUM.letters : CURRICULUM.numbers;
+      const masteredList =
+        currentMode === 'letters' ? appState.masteredLetters : appState.masteredNumbers;
+
+      list.forEach((item, idx) => {
+        const isMastered = masteredList.includes(item.id);
+        const isActive = idx === currentIndex;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn-chunky shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl font-black text-base sm:text-lg border-b-4 transition-all relative ${
+          isActive
+            ? 'bg-amber-400 text-slate-950 border-amber-600 scale-110'
+            : isMastered
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+            : 'bg-white text-slate-700 border-slate-300'
+        }`;
+        btn.textContent = item.char;
+
+        if (isMastered) {
+          const starBadge = document.createElement('span');
+          starBadge.className = 'absolute -top-2 -right-1 text-xs';
+          starBadge.textContent = '⭐';
+          btn.appendChild(starBadge);
+        }
+
+        btn.onclick = () => {
+          currentIndex = idx;
+          loadCurrentActivity(true);
+        };
+        container.appendChild(btn);
+        if (isActive) {
+          requestAnimationFrame(() => btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }));
+        }
+      });
+    }
+
+    function loadCurrentActivity(shouldSpeak = false) {
+      const item = getActiveItem();
+      itemCompleted = false;
+      isDrawing = false;
+      completedStrokePolylines = [];
+      currentUserStroke = [];
+      activeStrokeIndex = 0;
+      nextCheckpointIndex = 0;
+      tappedCountTracker = 0;
+
+      // Reset Canvas UI
+      document.getElementById('canvasSuccessOverlay').classList.add('hidden');
+      document.getElementById('traceProgressBar').style.width = '0%';
+      document.getElementById('tracePercentBadge').textContent = '0%';
+      strokeCheckpoints = buildCheckpointsForItem(item);
+
+      // Update Visual Cue Card
+      const iconEl = document.getElementById('visualCueIcon');
+      const labelEl = document.getElementById('visualCueLabel');
+      const countingRow = document.getElementById('countingObjectsRow');
+
+      if (currentMode === 'stories') {
+        const story = getActiveStory();
+        iconEl.classList.remove('hidden');
+        countingRow.classList.add('hidden');
+        countingRow.classList.remove('flex');
+        iconEl.textContent = story.badgeEmoji;
+        labelEl.textContent = story.title;
+      } else if (currentMode === 'numbers') {
+        iconEl.classList.add('hidden');
+        countingRow.classList.remove('hidden');
+        countingRow.classList.add('flex');
+        countingRow.innerHTML = '';
+
+        // Group items into clean rows of 5 (tens-frame style) for higher numbers up to 30
+        const useCompactSizing = item.count > 10;
+        const rowChunkSize = item.count <= 5 ? item.count : 5;
+
+        for (let start = 1; start <= item.count; start += rowChunkSize) {
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'w-full flex items-center justify-center gap-1.5 sm:gap-2';
+          const end = Math.min(item.count, start + rowChunkSize - 1);
+
+          for (let i = start; i <= end; i++) {
+            const objBtn = document.createElement('button');
+            objBtn.type = 'button';
+            objBtn.className = useCompactSizing
+              ? 'btn-chunky text-xl sm:text-2xl p-1 sm:p-1.5 rounded-xl bg-white border-2 border-amber-200 shadow-sm hover:scale-110 transition-transform'
+              : 'btn-chunky text-3xl sm:text-4xl p-2 rounded-2xl bg-white border-2 border-amber-200 shadow-sm hover:scale-110 transition-transform';
+            objBtn.textContent = item.emoji;
+            objBtn.setAttribute('aria-label', `Count ${i}`);
+            objBtn.onclick = () => {
+              ensureAudioContext();
+              tappedCountTracker = (tappedCountTracker % item.count) + 1;
+              objBtn.classList.remove('pop-bounce');
+              void objBtn.offsetWidth;
+              objBtn.classList.add('pop-bounce');
+              playPopSound(tappedCountTracker);
+              speakText(String(tappedCountTracker));
+            };
+            rowDiv.appendChild(objBtn);
+          }
+          countingRow.appendChild(rowDiv);
+        }
+        labelEl.textContent = `${item.char} — ${item.word}`;
+      } else {
+        iconEl.classList.remove('hidden');
+        countingRow.classList.add('hidden');
+        countingRow.classList.remove('flex');
+        iconEl.textContent = item.emoji;
+        labelEl.textContent = `${item.char} — ${item.word}`;
+      }
+
+      // Toggle Workspace Visibility (Tracing vs. Say It! Speech Coach vs. Story Time)
+      const tracingWorkspace = document.getElementById('tracingWorkspace');
+      const speechWorkspace = document.getElementById('speechWorkspace');
+      const storyWorkspace = document.getElementById('storyWorkspace');
+
+      tracingWorkspace.classList.add('hidden');
+      speechWorkspace.classList.add('hidden');
+      storyWorkspace.classList.add('hidden');
+
+      if (currentMode === 'stories') {
+        storyWorkspace.classList.remove('hidden');
+        renderStoryScene(shouldSpeak);
+      } else if (currentMode === 'speech') {
+        speechWorkspace.classList.remove('hidden');
+
+        // Sync Letters vs Numbers toggle pill styles inside Say It! mode
+        const lettersBtn = document.getElementById('speechFilterLettersBtn');
+        const numbersBtn = document.getElementById('speechFilterNumbersBtn');
+        if (lettersBtn && numbersBtn) {
+          if (speechCategory === 'letters') {
+            lettersBtn.className = 'btn-chunky px-3.5 py-1.5 rounded-xl font-black text-xs sm:text-sm bg-purple-500 text-white shadow-sm';
+            numbersBtn.className = 'btn-chunky px-3.5 py-1.5 rounded-xl font-black text-xs sm:text-sm text-slate-600 hover:text-purple-700';
+          } else {
+            numbersBtn.className = 'btn-chunky px-3.5 py-1.5 rounded-xl font-black text-xs sm:text-sm bg-purple-500 text-white shadow-sm';
+            lettersBtn.className = 'btn-chunky px-3.5 py-1.5 rounded-xl font-black text-xs sm:text-sm text-slate-600 hover:text-purple-700';
+          }
+        }
+
+        document.getElementById('speechTargetGlyph').textContent = item.char;
+        document.getElementById('speechPhonemeBadge').textContent = `${item.phoneme} • "${item.soundHint}"`;
+        document.getElementById('speechTargetWord').textContent = `"${item.word}"`;
+        document.getElementById('phonemeClarityBar').style.width = '0%';
+        document.getElementById('phonemeClarityStatus').textContent = 'Tap mic to test sound';
+        document.getElementById('phonemeClarityStatus').className = 'text-slate-500';
+        document.getElementById('speechHeardFeedback').textContent = 'Tap the red microphone and say the sound or word!';
+        document.getElementById('mascotPromptText').textContent = item.speechPrompt;
+        updateMouthCoachForItem(item);
+        updateSpeechMasteryBadge(item);
+        if (shouldSpeak) speakText(item.speechPrompt);
+      } else {
+        tracingWorkspace.classList.remove('hidden');
+        document.getElementById('mascotPromptText').textContent = item.tracePrompt;
+        resizeTracingCanvas();
+        if (shouldSpeak) speakText(item.tracePrompt);
+      }
+
+      renderItemPills();
+    }
+
+    function switchMode(newMode) {
+      ensureAudioContext();
+      currentMode = newMode;
+      currentIndex = 0;
+      if (newMode === 'speech') {
+        speechPoolIndex = 0;
+      }
+
+      // Update Tab Active Styles
+      document.querySelectorAll('.mode-tab').forEach((tab) => {
+        const mode = tab.dataset.mode;
+        if (mode === newMode) {
+          tab.className =
+            'mode-tab btn-chunky flex flex-row items-center justify-center gap-2 py-3 px-3 rounded-3xl font-black text-base sm:text-lg border-b-4 transition-all bg-sky-400 text-white border-sky-600 shadow-md';
+        } else {
+          tab.className =
+            'mode-tab btn-chunky flex flex-row items-center justify-center gap-2 py-3 px-3 rounded-3xl font-black text-base sm:text-lg border-b-4 transition-all bg-white text-slate-700 border-slate-300 shadow-sm';
+        }
+      });
+
+      playPopSound(1);
+      loadCurrentActivity(true);
+    }
+
+    // =========================================================================
+    // PARENT GATE, INSIGHTS DASHBOARD & PRINTABLE WORKSHEET GENERATOR
+    // =========================================================================
+    function openParentGate() {
+      const a = Math.floor(Math.random() * 6) + 4; // 4..9
+      const b = Math.floor(Math.random() * 6) + 3; // 3..8
+      gateExpectedAnswer = a + b;
+      document.getElementById('gateMathQuestion').textContent = `${a} + ${b} = ?`;
+      document.getElementById('gateMathInput').value = '';
+      document.getElementById('gateErrorText').classList.add('hidden');
+      document.getElementById('parentGateModal').classList.remove('hidden');
+    }
+
+    function switchDashboardTab(tabKey) {
+      document.querySelectorAll('.dash-subtab').forEach((btn) => {
+        if (btn.dataset.dashtab === tabKey) {
+          btn.className = 'dash-subtab py-2 px-2 rounded-xl font-black text-xs sm:text-sm bg-white text-sky-700 shadow-sm';
+        } else {
+          btn.className = 'dash-subtab py-2 px-2 rounded-xl font-black text-xs sm:text-sm text-slate-600 hover:text-slate-900';
+        }
+      });
+      document.querySelectorAll('.dash-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `dashPanel-${tabKey}`);
+      });
+    }
+
+    /**
+     * Computes top 3 prioritized letters/numbers based on stroke slips, emerging phonemes,
+     * or next unmastered foundational items.
+     */
+    function computeFocusRecommendations() {
+      const allItems = [...CURRICULUM.letters, ...CURRICULUM.numbers];
+      const scored = allItems.map((item) => {
+        const slips = appState.strokeSlipCounts[item.id] || 0;
+        const pStat = appState.phonemeStats[item.id];
+        const isTraced =
+          appState.masteredLetters.includes(item.id) ||
+          appState.masteredNumbers.includes(item.id);
+
+        let priority = 0;
+        let reason = '';
+        let parentTip = '';
+
+        if (pStat && pStat.status === 'emerging') {
+          priority += 50 + (100 - pStat.bestClarity);
+          reason = `Emerging speech sound ${item.phoneme} (${pStat.bestClarity}% clarity)`;
+          const profile = ARTICULATION_PROFILES[item.mouthType] || ARTICULATION_PROFILES.openVowel;
+          parentTip = `Offline tip: Practice "${item.word}" together in a mirror — ${profile.tip.toLowerCase()}`;
+        } else if (slips > 0) {
+          priority += 40 + slips * 10;
+          reason = `${slips} stroke ${slips === 1 ? 'hesitation' : 'hesitations'} while tracing`;
+          parentTip = `Offline tip: Trace "${item.char}" in sand, shaving cream, or with a chunky crayon from top to bottom.`;
+        } else if (!isTraced) {
+          priority += 10;
+          reason = `Up next in ${item.count ? 'counting & numbers' : 'alphabet phonics'}`;
+          parentTip = `Offline tip: Spot "${item.char}" on books or signs and say "${item.word}" aloud together!`;
+        }
+
+        return { item, priority, reason, parentTip };
+      });
+
+      return scored
+        .filter((s) => s.priority > 0)
+        .sort((a, b) => b.priority - a.priority)
+        .slice(0, 3);
+    }
+
+    function generatePrintablePracticeSheet() {
+      const focusItems = computeFocusRecommendations().map((r) => r.item);
+      const itemsToPrint = focusItems.length ? focusItems : [CURRICULUM.letters[0], CURRICULUM.letters[1], CURRICULUM.numbers[0]];
+      const container = document.getElementById('printableCardsContainer');
+      container.innerHTML = '';
+
+      itemsToPrint.forEach((item) => {
+        // Build clean SVG dotted tracing guide for printing
+        const svgPaths = item.strokes
+          .map((stroke) => {
+            const d = stroke
+              .map(([nx, ny], idx) => `${idx === 0 ? 'M' : 'L'} ${(nx * 140).toFixed(1)} ${(ny * 140).toFixed(1)}`)
+              .join(' ');
+            const [sx, sy] = stroke[0];
+            return `
+              <path d="${d}" stroke="#94A3B8" stroke-width="5" stroke-dasharray="6 6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <circle cx="${(sx * 140).toFixed(1)}" cy="${(sy * 140).toFixed(1)}" r="5" fill="#0F172A"/>
+            `;
+          })
+          .join('');
+
+        const card = document.createElement('div');
+        card.className = 'border-2 border-slate-400 rounded-2xl p-4 flex items-center justify-between gap-4';
+        card.innerHTML = `
+          <div class="space-y-1">
+            <div class="text-2xl font-black">${item.emoji} ${item.char} — ${item.word}</div>
+            <div class="text-sm font-bold text-slate-700">Target Sound: <strong>${item.phoneme} ("${item.soundHint}")</strong></div>
+            <div class="text-xs text-slate-600">1. Start on the black dot and trace the dashed lines.<br/>2. Say "${item.word}" out loud 3 times!</div>
+          </div>
+          <div class="flex items-center gap-3">
+            <svg width="140" height="140" viewBox="0 0 140 140" class="border border-dashed border-slate-300 rounded-xl">${svgPaths}</svg>
+            <svg width="140" height="140" viewBox="0 0 140 140" class="border border-dashed border-slate-300 rounded-xl">${svgPaths}</svg>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      window.print();
+    }
+
+    function openParentDashboard() {
+      document.getElementById('parentGateModal').classList.add('hidden');
+      document.getElementById('resetConfirmBanner').classList.add('hidden');
+      document.getElementById('copyReportConfirm').classList.add('hidden');
+
+      // 1. Summary KPIs
+      document.getElementById('dashTotalStars').textContent = appState.stars;
+      document.getElementById('dashLettersCount').textContent = `${appState.masteredLetters.length} / ${CURRICULUM.letters.length}`;
+      document.getElementById('dashNumbersCount').textContent = `${appState.masteredNumbers.length} / ${CURRICULUM.numbers.length}`;
+
+      const phonemeEntries = Object.values(appState.phonemeStats);
+      if (phonemeEntries.length > 0) {
+        const avgClarity = Math.round(
+          phonemeEntries.reduce((sum, e) => sum + (e.bestClarity || 0), 0) / phonemeEntries.length
+        );
+        document.getElementById('dashSpeechClarityPct').textContent = `${avgClarity}%`;
+      } else {
+        document.getElementById('dashSpeechClarityPct').textContent = 'New';
+      }
+
+      document.getElementById('dashStorySummary').textContent =
+        `${appState.completedStories.length} of ${INTERACTIVE_STORIES.length} interactive stories completed`;
+
+      // 2. Focus Next Recommendations
+      const focusListEl = document.getElementById('focusNextList');
+      focusListEl.innerHTML = '';
+      const recommendations = computeFocusRecommendations();
+      if (recommendations.length === 0) {
+        focusListEl.innerHTML = `<div class="text-sm font-extrabold text-emerald-700">🎉 Amazing! All letters and numbers have been practiced!</div>`;
+      } else {
+        recommendations.forEach((rec) => {
+          const row = document.createElement('div');
+          row.className = 'bg-white rounded-xl border border-sky-200 p-3 flex items-start gap-3';
+          row.innerHTML = `
+            <div class="w-11 h-11 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center font-black text-xl text-amber-900 shrink-0">
+              ${rec.item.char}
+            </div>
+            <div class="text-left">
+              <div class="font-black text-xs sm:text-sm text-slate-800">${rec.item.word} — <span class="text-sky-700">${rec.reason}</span></div>
+              <div class="text-xs font-bold text-slate-600 mt-0.5">${rec.parentTip}</div>
+            </div>
+          `;
+          focusListEl.appendChild(row);
+        });
+      }
+
+      // 3. Phoneme & Speech Log Grids
+      const pLetterGrid = document.getElementById('dashPhonemeLetterGrid');
+      pLetterGrid.innerHTML = '';
+      CURRICULUM.letters.forEach((l) => {
+        const stat = appState.phonemeStats[l.id];
+        const status = stat ? stat.status : 'untried';
+        const div = document.createElement('div');
+        div.className = `p-2 rounded-xl border-2 text-center ${
+          status === 'mastered'
+            ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+            : status === 'emerging'
+            ? 'bg-amber-50 border-amber-300 text-amber-900'
+            : 'bg-slate-50 border-slate-200 text-slate-400'
+        }`;
+        div.innerHTML = `
+          <div class="font-black text-sm">${l.char} <span class="text-xs font-extrabold">${l.phoneme}</span></div>
+          <div class="text-[10px] font-extrabold uppercase mt-0.5">
+            ${status === 'mastered' ? `⭐ ${stat.bestClarity}%` : status === 'emerging' ? `🌱 ${stat.bestClarity}%` : 'Not tried'}
+          </div>
+        `;
+        pLetterGrid.appendChild(div);
+      });
+
+      const pNumGrid = document.getElementById('dashPhonemeNumberGrid');
+      pNumGrid.innerHTML = '';
+      CURRICULUM.numbers.forEach((n) => {
+        const stat = appState.phonemeStats[n.id];
+        const status = stat ? stat.status : 'untried';
+        const div = document.createElement('div');
+        div.className = `py-1.5 px-1 rounded-xl border-2 text-center font-black text-xs ${
+          status === 'mastered'
+            ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+            : status === 'emerging'
+            ? 'bg-amber-50 border-amber-300 text-amber-800'
+            : 'bg-slate-50 border-slate-200 text-slate-400'
+        }`;
+        div.textContent = status === 'mastered' ? `${n.char} ⭐` : status === 'emerging' ? `${n.char} 🌱` : n.char;
+        pNumGrid.appendChild(div);
+      });
+
+      // 4. Motor & Stroke Smoothness Metrics
+      const totalSlips = Object.values(appState.strokeSlipCounts).reduce((a, b) => a + b, 0);
+      const totalTraced = appState.masteredLetters.length + appState.masteredNumbers.length;
+      const smoothness = totalTraced === 0 && totalSlips === 0
+        ? 100
+        : Math.max(40, Math.round((totalTraced / Math.max(1, totalTraced + totalSlips * 0.5)) * 100));
+      document.getElementById('dashMotorSmoothnessBadge').textContent = `${smoothness}%`;
+
+      const letterGrid = document.getElementById('dashLetterBadges');
+      letterGrid.innerHTML = '';
+      CURRICULUM.letters.forEach((l) => {
+        const done = appState.masteredLetters.includes(l.id);
+        const slips = appState.strokeSlipCounts[l.id] || 0;
+        const div = document.createElement('div');
+        div.className = `py-1.5 px-1 rounded-xl font-black text-xs text-center border-2 ${
+          done
+            ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
+            : slips > 0
+            ? 'bg-amber-50 border-amber-300 text-amber-800'
+            : 'bg-slate-100 border-slate-200 text-slate-400'
+        }`;
+        div.textContent = done ? `${l.char} ⭐` : slips > 0 ? `${l.char} (${slips})` : l.char;
+        letterGrid.appendChild(div);
+      });
+
+      const numGrid = document.getElementById('dashNumberBadges');
+      numGrid.innerHTML = '';
+      CURRICULUM.numbers.forEach((n) => {
+        const done = appState.masteredNumbers.includes(n.id);
+        const slips = appState.strokeSlipCounts[n.id] || 0;
+        const div = document.createElement('div');
+        div.className = `py-1.5 px-1 rounded-xl font-black text-xs text-center border-2 ${
+          done
+            ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
+            : slips > 0
+            ? 'bg-amber-50 border-amber-300 text-amber-800'
+            : 'bg-slate-100 border-slate-200 text-slate-400'
+        }`;
+        div.textContent = done ? `${n.char} ⭐` : slips > 0 ? `${n.char} (${slips})` : n.char;
+        numGrid.appendChild(div);
+      });
+
+      // 5. Audio Controls
+      document.getElementById('toggleVoiceInput').checked = appState.voiceEnabled;
+      document.getElementById('toggleSfxInput').checked = appState.sfxEnabled;
+      resolveBestFemaleVoice();
+
+      switchDashboardTab('overview');
+      document.getElementById('parentDashboardModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.querySelectorAll('.mode-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+    });
+
+    document.getElementById('mascotReplayBtn').addEventListener('click', () => {
+      ensureAudioContext();
+      triggerMascotCelebrate();
+      if (currentMode === 'stories') {
+        speakText(getActiveStoryScene().spokenPrompt);
+      } else {
+        const item = getActiveItem();
+        speakText(currentMode === 'speech' ? item.speechPrompt : item.phonicsText);
+      }
+    });
+
+    document.getElementById('clearCanvasBtn').addEventListener('click', () => {
+      playPopSound(0);
+      loadCurrentActivity(false);
+    });
+
+    document.getElementById('hearSoundBtn').addEventListener('click', () => {
+      ensureAudioContext();
+      const item = getActiveItem();
+      playPopSound(2);
+      speakText(item.phonicsText);
+    });
+
+    document.getElementById('prevItemBtn').addEventListener('click', () => {
+      playPopSound(0);
+      if (currentMode === 'stories') {
+        currentStoryIndex = (currentStoryIndex - 1 + INTERACTIVE_STORIES.length) % INTERACTIVE_STORIES.length;
+        currentSceneIndex = 0;
+      } else if (currentMode === 'speech') {
+        const total = speechCategory === 'numbers' ? CURRICULUM.numbers.length : CURRICULUM.letters.length;
+        speechPoolIndex = (speechPoolIndex - 1 + total) % total;
+      } else {
+        const len = CURRICULUM[currentMode].length;
+        currentIndex = (currentIndex - 1 + len) % len;
+      }
+      loadCurrentActivity(true);
+    });
+
+    document.getElementById('nextItemBtn').addEventListener('click', () => {
+      playPopSound(2);
+      if (currentMode === 'stories') {
+        currentStoryIndex = (currentStoryIndex + 1) % INTERACTIVE_STORIES.length;
+        currentSceneIndex = 0;
+      } else if (currentMode === 'speech') {
+        const total = speechCategory === 'numbers' ? CURRICULUM.numbers.length : CURRICULUM.letters.length;
+        speechPoolIndex = (speechPoolIndex + 1) % total;
+      } else {
+        const len = CURRICULUM[currentMode].length;
+        currentIndex = (currentIndex + 1) % len;
+      }
+      loadCurrentActivity(true);
+    });
+
+    // Speech Mode & Mouth Coach Controls
+    document.getElementById('speechFilterLettersBtn').addEventListener('click', () => {
+      if (speechCategory === 'letters') return;
+      speechCategory = 'letters';
+      speechPoolIndex = 0;
+      playPopSound(1);
+      loadCurrentActivity(true);
+    });
+
+    document.getElementById('speechFilterNumbersBtn').addEventListener('click', () => {
+      if (speechCategory === 'numbers') return;
+      speechCategory = 'numbers';
+      speechPoolIndex = 0;
+      playPopSound(2);
+      loadCurrentActivity(true);
+    });
+
+    document.getElementById('startMicBtn').addEventListener('click', startSpeechRecognition);
+    document.getElementById('showHowMouthBtn').addEventListener('click', () => {
+      ensureAudioContext();
+      animateMouthDemonstration(getActiveItem());
+    });
+    document.getElementById('speechHearPromptBtn').addEventListener('click', () => {
+      const item = getActiveItem();
+      speakText(item.phonicsText);
+    });
+    document.getElementById('speechCheerFallbackBtn').addEventListener('click', () => {
+      const item = getActiveItem();
+      recordPhonemeAttempt(item, 90, true);
+      if (!itemCompleted) handleActivitySuccess();
+    });
+
+    // Story Time Mode Controls
+    document.getElementById('storyReadAloudBtn').addEventListener('click', () => {
+      ensureAudioContext();
+      speakText(getActiveStoryScene().spokenPrompt);
+    });
+    document.getElementById('storySpeakBtn').addEventListener('click', startStorySpeechRecognition);
+    document.getElementById('storyFallbackBtn').addEventListener('click', () => {
+      ensureAudioContext();
+      advanceStoryScene();
+    });
+
+    // Parent Gate & Dashboard Events
+    document.getElementById('openParentGateBtn').addEventListener('click', openParentGate);
+    document.getElementById('closeGateBtn').addEventListener('click', () => {
+      document.getElementById('parentGateModal').classList.add('hidden');
+    });
+    document.getElementById('verifyGateBtn').addEventListener('click', () => {
+      const val = parseInt(document.getElementById('gateMathInput').value, 10);
+      if (val === gateExpectedAnswer) {
+        openParentDashboard();
+      } else {
+        document.getElementById('gateErrorText').classList.remove('hidden');
+      }
+    });
+
+    document.querySelectorAll('.dash-subtab').forEach((btn) => {
+      btn.addEventListener('click', () => switchDashboardTab(btn.dataset.dashtab));
+    });
+
+    document.getElementById('printFocusSheetBtn').addEventListener('click', generatePrintablePracticeSheet);
+    document.getElementById('printSheetSettingsBtn').addEventListener('click', generatePrintablePracticeSheet);
+
+    document.getElementById('copySpeechReportBtn').addEventListener('click', () => {
+      const mastered = CURRICULUM.letters
+        .filter((l) => appState.phonemeStats[l.id]?.status === 'mastered')
+        .map((l) => `${l.char} (${l.phoneme})`)
+        .join(', ') || 'None yet';
+      const emerging = CURRICULUM.letters
+        .filter((l) => appState.phonemeStats[l.id]?.status === 'emerging')
+        .map((l) => `${l.char} (${l.phoneme})`)
+        .join(', ') || 'None yet';
+      const report = [
+        "Owl's Orchard — Early Speech & Phonics Progress Report",
+        `Letters Traced: ${appState.masteredLetters.length}/26 | Numbers Traced: ${appState.masteredNumbers.length}/30`,
+        `Mastered Phonemes: ${mastered}`,
+        `Emerging Phonemes: ${emerging}`
+      ].join('\n');
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = report;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      document.getElementById('copyReportConfirm').classList.remove('hidden');
+    });
+
+    document.getElementById('closeDashboardBtn').addEventListener('click', () => {
+      document.getElementById('parentDashboardModal').classList.add('hidden');
+    });
+    document.getElementById('doneDashboardBtn').addEventListener('click', () => {
+      document.getElementById('parentDashboardModal').classList.add('hidden');
+    });
+
+    document.getElementById('toggleVoiceInput').addEventListener('change', (e) => {
+      appState.voiceEnabled = e.target.checked;
+      saveProgress();
+    });
+    document.getElementById('toggleSfxInput').addEventListener('change', (e) => {
+      appState.sfxEnabled = e.target.checked;
+      saveProgress();
+    });
+
+    document.getElementById('voiceSelectDropdown').addEventListener('change', (e) => {
+      appState.preferredVoiceURI = e.target.value;
+      saveProgress();
+      resolveBestFemaleVoice();
+    });
+
+    document.getElementById('previewVoiceBtn').addEventListener('click', () => {
+      ensureAudioContext();
+      resolveBestFemaleVoice();
+      speakText('Hi there! I am Ollie the Owl! Let us learn letters and numbers together!');
+    });
+
+    document.getElementById('resetProgressBtn').addEventListener('click', () => {
+      appState = {
+        ...defaultState,
+        phonemeStats: {},
+        strokeSlipCounts: {},
+        completedStories: [],
+        voiceEnabled: appState.voiceEnabled,
+        sfxEnabled: appState.sfxEnabled,
+        preferredVoiceURI: appState.preferredVoiceURI
+      };
+      saveProgress();
+      renderItemPills();
+      openParentDashboard();
+      document.getElementById('resetConfirmBanner').classList.remove('hidden');
+    });
+
+    window.addEventListener('resize', () => {
+      if (currentMode === 'letters' || currentMode === 'numbers') {
+        resizeTracingCanvas();
+      }
+    });
+
+    window.onload = () => {
+      updateTopStarCounter();
+      loadCurrentActivity(false);
+      startStartDotPulseLoop();
+    };
+  </script>
+</body>
+</html>
