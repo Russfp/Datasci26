@@ -2,7 +2,7 @@
 
 An interactive, zero-install early childhood learning web application designed for ages 2–6. It turns touchscreen tracing, counting, and voice practice into playful, low-friction activities—combining multi-stroke handwriting validation, real-time phoneme and mouth-articulation coaching, call-and-response storytelling, and an actionable Parent Insights dashboard.
 
-**Live Site:** https://russfp.github.io/Datasci26/Owl's%20Orchard.html · **Main File:** ``
+**Live Site:** https://russfp.github.io/Datasci26/Owl's%20Orchard.html · 
 
 ## ✨ What It Does
 
