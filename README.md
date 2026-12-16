@@ -23,10 +23,4 @@ An interactive, zero-install early childhood learning web application designed f
 * **Offline-First & Private by Design:** All stars, mastered letters/numbers, phoneme clarity scores, and stroke hesitation metrics persist locally in `localStorage` (`sprout_sound_progress_v2`), keeping children's learning data strictly on their own device.
 * **One-Click Printable Worksheets:** Dynamically generates clean SVG dotted tracing sheets from the child's top **Focus Next** items using dedicated `@media print` stylesheets.
 
-## 🚀 Running Locally or Deploying to GitHub Pages
 
-1. **Run Locally:** Download `index.html` and open it directly in any modern desktop or tablet browser (Chrome, Edge, Safari, or Firefox).
-2. **Deploy on GitHub Pages:**
-   * Push `index.html` and `README.md` to the root of your GitHub repository.
-   * Go to **Settings → Pages**, select your `main` branch and `/ (root)` folder, and click **Save**.
-   * Your live interactive app will be published automatically with zero build configuration.
